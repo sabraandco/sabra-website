@@ -28,6 +28,8 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
 - For a new project: add a `.project-card` to the Projects grid on gallery.html (newest first), add the page
   to sitemap.xml and to the "## Projects" list in llms.txt. Photos get the same sizes as the rest of the site:
   `<slug>.jpg`, `<slug>.webp` and 400/600/800 webp variants in images/.
+- Before and after sliders: a `.ba` figure per pair (see project-sage-green-bedroom.html). The before photo is
+  cropped to the after photo's exact size as `images/before-<after-slug>.jpg` so the two line up.
 - "Explore by room" pages (`rooms-bedrooms.html`, `rooms-living-rooms.html`, `rooms-kitchens.html`,
   `rooms-bathrooms.html`) show every photo of that room type across projects, grouped by project. When a new
   project goes up, add its photos to the matching room pages too.
