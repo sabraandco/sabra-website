@@ -28,6 +28,9 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
 - For a new project: add a `.project-card` to the Projects grid on gallery.html (newest first), add the page
   to sitemap.xml and to the "## Projects" list in llms.txt. Photos get the same sizes as the rest of the site:
   `<slug>.jpg`, `<slug>.webp` and 400/600/800 webp variants in images/.
+- "Explore by room" pages (`rooms-bedrooms.html`, `rooms-living-rooms.html`, `rooms-kitchens.html`,
+  `rooms-bathrooms.html`) show every photo of that room type across projects, grouped by project. When a new
+  project goes up, add its photos to the matching room pages too.
 
 ## Writing rules
 - No em or en dashes in site copy (phone numbers and the like are fine).

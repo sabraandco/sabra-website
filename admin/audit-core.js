@@ -115,8 +115,8 @@
     var title=clean(doc.title), descEl=doc.querySelector('meta[name="description"]'), desc=descEl?clean(descEl.getAttribute('content')):'';
     var robotsMeta=(doc.querySelector('meta[name="robots"]')||{getAttribute:function(){return '';}}).getAttribute('content')||'';
     var isPost=ld.some(function(o){ return hasType(o,POST_TYPES); });
-    // project pages are photo galleries, so the long-form text checks do not apply to them
-    var isProject=/^\/project-/.test(path);
+    // project and by-room pages are photo galleries, so the long-form text checks do not apply to them
+    var isProject=/^\/(project|rooms)-/.test(path);
     var P=function(v){ return isProject?'na':v; };
     var org=ld.filter(function(o){ return hasType(o,ORG_TYPES); });
     var sameAs=[]; org.forEach(function(o){ sameAs=sameAs.concat(o.sameAs||[]); });
