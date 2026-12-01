@@ -20,6 +20,16 @@ Posts are added by Claude, not through /admin. For each new post:
 
 The dashboard at /admin checks all of this live, so a missed step shows up there.
 
+## Projects (gallery)
+- The gallery lists projects (Studio McGee style). Each project is its own page, `project-<slug>.html`, built
+  the way `project-sage-green-bedroom.html` is: head copied from gallery.html with its own title, description,
+  canonical, social image, breadcrumb (Home > Gallery > project) and WebPage dates; then kicker, title, deck,
+  facts, hero photo, "The idea" and "What changed", a photo grid grouped by room, and a back link.
+- For a new project: add a `.project-card` to the Projects grid on gallery.html (newest first), add the page
+  to sitemap.xml and to the "## Projects" list in llms.txt. Photos get the same sizes as the rest of the site:
+  `<slug>.jpg`, `<slug>.webp` and 400/600/800 webp variants in images/.
+- "More from our work" below the projects holds older photos not yet sorted into a project.
+
 ## Writing rules
 - No em or en dashes in site copy (phone numbers and the like are fine).
 - Every page carries the Google Analytics tag (G-05ZTH074FN) just before `</head>`. Copy the tag from an

@@ -115,6 +115,9 @@
     var title=clean(doc.title), descEl=doc.querySelector('meta[name="description"]'), desc=descEl?clean(descEl.getAttribute('content')):'';
     var robotsMeta=(doc.querySelector('meta[name="robots"]')||{getAttribute:function(){return '';}}).getAttribute('content')||'';
     var isPost=ld.some(function(o){ return hasType(o,POST_TYPES); });
+    // project pages are photo galleries, so the long-form text checks do not apply to them
+    var isProject=/^\/project-/.test(path);
+    var P=function(v){ return isProject?'na':v; };
     var org=ld.filter(function(o){ return hasType(o,ORG_TYPES); });
     var sameAs=[]; org.forEach(function(o){ sameAs=sameAs.concat(o.sameAs||[]); });
     var faq=ld.filter(function(o){ return hasType(o,['FAQPage']); });
@@ -168,7 +171,7 @@
     var b=function(x){ return x?1:0; };
 
     var p={
-      url:url, slug:path, type:isPost?'Blog post':'Page', words:words,
+      url:url, slug:path, type:isPost?'Blog post':(isProject?'Project':'Page'), words:words,
       name:path==='/'?'Homepage':(title.split('|')[0].trim()||clean((doc.querySelector('h1')||{}).textContent)||path),
       faqHidden:faqHidden,
       published:(ld.filter(function(o){ return hasType(o,POST_TYPES); })[0]||{}).datePublished||'',
@@ -177,16 +180,16 @@
       seoChecks:[['Page title',b(title)],['Title length 30-65 chars',b(title.length>=30&&title.length<=65)],
         ['Meta description',b(desc)],['Description 70-165 chars',b(desc.length>=70&&desc.length<=165)],
         ['One H1',b(doc.querySelectorAll('h1').length===1)],['Canonical tag',b(doc.querySelector('link[rel="canonical"]'))],
-        ['Allowed in Google',b(!noindex)],['In sitemap',b(site.sitemap.indexOf(url)>-1)],['300+ words',b(words>=300)],
+        ['Allowed in Google',b(!noindex)],['In sitemap',b(site.sitemap.indexOf(url)>-1)],['300+ words',P(b(words>=300))],
         ['Alt text on images',b(altOk)],['Social sharing tags',b(doc.querySelector('meta[property="og:title"]')&&doc.querySelector('meta[property="og:description"]')&&doc.querySelector('meta[property="og:image"]'))],
-        ['2+ H2 headings',b(h2>=2)],['3+ internal links',b(Object.keys(internal).length>=3)],
+        ['2+ H2 headings',P(b(h2>=2))],['3+ internal links',b(Object.keys(internal).length>=3)],
         ['Mobile PageSpeed 90+',spd===null?'na':b(spd>=90)]],
-      aeoChecks:[['FAQ with 3+ questions',b(faqQs.length>=3)],['FAQ data matches visible text',faqVisible==='na'?'na':b(faqVisible)],
-        ['3+ question-phrased headings',b(qHeads>=3)],['Short summary near top',b(summary)],['Lists or tables',b(lists)],
+      aeoChecks:[['FAQ with 3+ questions',P(b(faqQs.length>=3))],['FAQ data matches visible text',faqVisible==='na'?'na':b(faqVisible)],
+        ['3+ question-phrased headings',P(b(qHeads>=3))],['Short summary near top',b(summary)],['Lists or tables',P(b(lists))],
         ['Breadcrumb schema',b(crumbOk)],['Structured data type tag',b(ld.some(function(o){ return !hasType(o,['BreadcrumbList'].concat(ORG_TYPES)); }))]],
       geoChecks:[['Organization schema',b(org.length)],['Google Business Profile linked',b(sameAs.some(function(s){ return GBP_RE.test(s); }))],
-        ['8+ specific facts',b(facts>=8)],['Cites an authority',isPost?b(external>=1):'na'],['Names Sabra & Co 3+ times',b(brand>=3)],
-        ['Shows last-updated date',b(dated)],['Listed in llms.txt',inLlms],['600+ words',b(words>=600)],
+        ['8+ specific facts',P(b(facts>=8))],['Cites an authority',isPost?b(external>=1):'na'],['Names Sabra & Co 3+ times',b(brand>=3)],
+        ['Shows last-updated date',b(dated)],['Listed in llms.txt',inLlms],['600+ words',P(b(words>=600))],
         ['Phone number on page',b(phone)],['AI crawlers allowed',b(!robotsBlocks(site.robots,path,AI_BOTS))]]
     };
     function score(list){ var s=list.filter(function(c){ return c[1]===1||c[1]===0; }); return s.length?Math.round(100*s.filter(function(c){ return c[1]===1; }).length/s.length):100; }
