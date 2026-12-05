@@ -71,6 +71,28 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  // ?indexed=1: how many pages in the sitemap Google has indexed right now (the admin Overview tile)
+  if (req.query.indexed) {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const site = await findSearchSite(token);
+      const sm = await (await fetch('https://www.sabraandcompany.com/sitemap.xml')).text();
+      const urls = []; sm.replace(/<loc>\s*([^<\s]+)\s*<\/loc>/g, (_, u) => { urls.push(u); });
+      const results = await Promise.all(urls.map(async u => {
+        try {
+          const r = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+            method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inspectionUrl: u, siteUrl: site }),
+          });
+          const j = await r.json(); const st = (j.inspectionResult || {}).indexStatusResult || {};
+          return { url: u, verdict: st.verdict || '', state: st.coverageState || '' };
+        } catch (e) { return { url: u, verdict: '', state: 'error' }; }
+      }));
+      const notIndexed = results.filter(x => x.verdict !== 'PASS');
+      return res.status(200).json({ ok: true, total: urls.length, indexed: urls.length - notIndexed.length, notIndexed, checkedAt: new Date().toISOString() });
+    } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+
   try {
     // Top queries
     const site = await findSearchSite(token);

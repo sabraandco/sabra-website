@@ -201,7 +201,17 @@
     // site check and Google: from the latest Monday report
     get('/api/weekly-report?list=1').then(function(d){
       var list=d&&d.reports?d.reports:[], r=list[0], s=r&&r.summary||null;
-      if(!s){ $('s-audit').textContent='No report yet'; $('s-audit-d').textContent='The dashboard checks the site live any time.'; $('s-google').textContent='Not checked yet'; $('s-google-d').textContent='The first Monday report will say.'; $('reports').innerHTML='<li class="muted">No reports yet. The first one arrives Monday morning.</li>'; return; }
+      if(!s){
+        // no archived report yet: use the last dashboard check and ask Google directly
+        var la=null; try{ la=JSON.parse(localStorage.getItem('sc_last_audit')||'null'); }catch(e){}
+        if(la){ $('s-audit').textContent=la.issues?la.issues+(la.issues===1?' thing to fix':' things to fix'):'No problems'; $('s-audit-d').textContent='SEO '+la.seo+' · AEO '+la.aeo+' · GEO '+la.geo+', from the dashboard '+ago(la.at)+'.'; }
+        else { $('s-audit').textContent='Not run yet'; $('s-audit-d').textContent='Open the dashboard once and the scores show here.'; }
+        $('s-google').textContent='Asking Google…';
+        get('/api/search-console?indexed=1').then(function(g){
+          if(!g||!g.ok){ $('s-google').textContent='Not checked'; $('s-google-d').textContent=g&&g.error?'Connect Google on the dashboard to see this.':'Could not reach Google just now.'; return; }
+          $('s-google').textContent=g.indexed+' of '+g.total; $('s-google-d').textContent=(g.total-g.indexed?(g.total-g.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Checked just now.';
+        });
+        $('kpis').innerHTML=''; $('reports').innerHTML='<li class="muted">No reports in the log yet. The next one arrives Monday morning and is kept here.</li>'; return; }
       var sc=s.scores||{}, when=r.sent_at||s.at;
       $('s-audit').textContent=s.issues?s.issues+(s.issues===1?' thing to fix':' things to fix'):'No problems';
       $('s-audit-d').textContent='SEO '+(sc.seo!=null?sc.seo:'–')+' · AEO '+(sc.aeo!=null?sc.aeo:'–')+' · GEO '+(sc.geo!=null?sc.geo:'–')+', as of '+ago(s.at||when)+'.';

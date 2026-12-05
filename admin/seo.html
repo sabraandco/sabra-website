@@ -719,6 +719,9 @@
   function renderAudit(){
     renderOverview(); buildPagesTable(); buildRecs(); renderRecs(recFilter);
     setAuditStatus('Checked '+PAGES.length+' pages from your live site '+relativeTime(AUDIT.ts)+'.');
+    // the admin Overview shows this as "Site check" until the next Monday report
+    if(PAGES.length){ var n=PAGES.length, avg=function(k){ return Math.round(PAGES.reduce(function(a,p){ return a+p[k]; },0)/n); };
+      store('sc_last_audit',JSON.stringify({at:new Date(AUDIT.ts||Date.now()).toISOString(),pages:n,seo:avg('seo'),aeo:avg('aeo'),geo:avg('geo'),issues:RECS.length})); }
   }
 
   function renderOverview(){

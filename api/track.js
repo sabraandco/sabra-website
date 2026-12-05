@@ -105,6 +105,9 @@ module.exports = async function handler(req, res) {
   } : {};
   if (view.path && !/^\d{4}-\d{2}-\d{2}T/.test(String(view.entered_at))) return res.status(204).end();
 
-  try { await store.track(session, view); } catch (e) { /* never let tracking break the page */ }
+  try { await store.track(session, view); }
+  catch (e) { // never let tracking break the page; keep the last error where we can see it
+    try { await store.put('track_error', { at: new Date().toISOString(), error: String(e.message || e).slice(0, 300) }); } catch (e2) {}
+  }
   return res.status(204).end();
 };
