@@ -21,7 +21,8 @@ function verifySession(req) {
   return Number(expStr) > Date.now();
 }
 
-const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|gtmetrix|uptime|monitor|python-requests|curl\/|wget\//i;
+// 'moto g power (2022)' is the phone Google pretends to be when it renders a page (Googlebot, URL Inspection, PageSpeed)
+const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|gtmetrix|uptime|monitor|python-requests|curl\/|wget\/|moto g power \(2022\)/i;
 const SEARCH = /(^|\.)(google|bing|yahoo|duckduckgo|ecosia|yandex|baidu|brave)\./i;
 const SOCIAL = /(^|\.)(instagram|facebook|pinterest|linkedin|tiktok|t\.co|twitter|x\.com|youtube|threads|reddit|nextdoor)\b/i;
 const AI = /(^|\.)(chatgpt|openai|perplexity|claude|anthropic|gemini\.google|copilot\.microsoft|you\.com|phind)\./i;

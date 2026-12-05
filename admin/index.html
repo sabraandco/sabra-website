@@ -209,7 +209,7 @@
         $('s-google').textContent='Asking Google…';
         get('/api/search-console?indexed=1').then(function(g){
           if(!g||!g.ok){ $('s-google').textContent='Not checked'; $('s-google-d').textContent=g&&g.error?'Connect Google on the dashboard to see this.':'Could not reach Google just now.'; return; }
-          $('s-google').textContent=g.indexed+' of '+g.total; $('s-google-d').textContent=(g.total-g.indexed?(g.total-g.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Checked just now.';
+          $('s-google').textContent=g.indexed+' of '+g.total; $('s-google-d').textContent=(g.total-g.indexed?(g.total-g.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Checked '+ago(g.checkedAt)+'.';
         });
         $('kpis').innerHTML=''; $('reports').innerHTML='<li class="muted">No reports in the log yet. The next one arrives Monday morning and is kept here.</li>'; return; }
       var sc=s.scores||{}, when=r.sent_at||s.at;

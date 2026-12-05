@@ -74,6 +74,12 @@ module.exports = async function handler(req, res) {
   // ?indexed=1: how many pages in the sitemap Google has indexed right now (the admin Overview tile)
   if (req.query.indexed) {
     res.setHeader('Cache-Control', 'no-store');
+    // Google renders every page it inspects, so this runs at most once a day; the rest of the time the saved answer is returned
+    const store = require('../lib/site-store');
+    try {
+      const saved = await store.get('indexed_check').catch(() => null);
+      if (saved && saved.checkedAt && Date.now() - new Date(saved.checkedAt).getTime() < 24 * 3600 * 1000 && !req.query.fresh) return res.status(200).json(Object.assign({ ok: true, cached: true }, saved));
+    } catch (e) {}
     try {
       const site = await findSearchSite(token);
       const sm = await (await fetch('https://www.sabraandcompany.com/sitemap.xml')).text();
@@ -89,7 +95,9 @@ module.exports = async function handler(req, res) {
         } catch (e) { return { url: u, verdict: '', state: 'error' }; }
       }));
       const notIndexed = results.filter(x => x.verdict !== 'PASS');
-      return res.status(200).json({ ok: true, total: urls.length, indexed: urls.length - notIndexed.length, notIndexed, checkedAt: new Date().toISOString() });
+      const out = { total: urls.length, indexed: urls.length - notIndexed.length, notIndexed, checkedAt: new Date().toISOString() };
+      try { await store.put('indexed_check', out); } catch (e) {}
+      return res.status(200).json(Object.assign({ ok: true }, out));
     } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
   }
 
