@@ -23,6 +23,7 @@ const Audit = require('../admin/audit-core.js');
 const store = require('../lib/site-store');
 const { accessFromRefresh } = require('../lib/google-token');
 const { findSearchSite } = require('../lib/search-site');
+const Competitors = require('../lib/competitors');
 
 const SITE = 'https://www.sabraandcompany.com';
 const SUBJECT = 'Sabra & Co weekly site report';
@@ -225,6 +226,24 @@ async function scoreSite(raw, homeMobileScore) {
   const summary = Audit.summarize(pages);
   const recs = Audit.buildRecs(pages, { llms: site.llms !== null, blogLinks: Audit.blogLinks(site.blog), sitemap: urls });
   return { urls, pages, summary, recs };
+}
+
+// ------------------------------------------------------------------ competitors
+async function competitorSnapshot() {
+  let queries = [];
+  try {
+    const g = await store.loadGoogle();
+    if (g && g.refreshToken) {
+      const token = await accessFromRefresh(g.refreshToken);
+      const prop = await findSearchSite(token);
+      const j = await gsc(token, prop, { startDate: ymd(30), endDate: ymd(2), dimensions: ['query'], rowLimit: 40 });
+      queries = (j.rows || []).filter(r => !/sabra/i.test(r.keys[0]))
+        .sort((a, b) => b.impressions - a.impressions)
+        .map(r => ({ query: r.keys[0], impressions: r.impressions, position: r.position }));
+    }
+  } catch (e) { /* snapshot still runs with no queries */ }
+  if (!queries.length) queries = ['interior designer colorado springs', 'colorado springs interior design', 'interior decorator colorado springs', 'virtual interior design', 'how to warm up a gray living room'].map(q => ({ query: q, impressions: null, position: null }));
+  return Competitors.takeSnapshot({ ourQueries: queries });
 }
 
 // ------------------------------------------------------------------ gather everything
@@ -505,6 +524,18 @@ module.exports = async function handler(req, res) {
   const preview = admin && req.query.preview === '1';
   const sendNow = admin && req.method === 'POST' && req.query.send === '1';
 
+  // competitors: latest snapshots, or take a fresh one now
+  if (admin && req.query.competitors) {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      if (req.query.competitors === 'refresh' && req.method === 'POST') {
+        const snap = await competitorSnapshot();
+        await store.addCompetitorSnapshot(snap);
+      }
+      return res.status(200).json({ ok: true, snapshots: await store.listCompetitorSnapshots(12), competitors: Competitors.COMPETITORS });
+    } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+
   // archive: list past reports, or open one
   if (admin && req.query.list === '1') {
     try { return res.status(200).json({ ok: true, reports: await store.listReports() }); }
@@ -542,6 +573,7 @@ module.exports = async function handler(req, res) {
     await safe(() => store.put('weekly_last', snapshotOf(data)));
     await safe(() => store.addReport(data.week, archiveSummary(data), html));
     if (cron) await safe(() => store.put('weekly_sent', { at: new Date().toISOString(), id }));
+    if (cron) await safe(async () => store.addCompetitorSnapshot(await competitorSnapshot()));
     return res.status(200).json({ ok: true, id, googleConnected: !data.googleError });
   } catch (e) {
     await safe(() => store.put('weekly_debug', { failedAt: new Date().toISOString(), error: e.message || String(e), stack: String(e.stack || '').slice(0, 800) }));

@@ -52,6 +52,12 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   "Sabra & Co CRM", tables `site_store` and `site_store_auth`, reached only through `lib/site-store.js`.
 - Every sent report is archived (table `site_reports`) and listed at `/admin/reports.html`, which reads
   `api/weekly-report.js?list=1` and opens one with `?view=<id>`. Both need the admin login.
+- `/admin/visitors.html` reads `api/analytics.js?visitors=1&days=N` (session level rows from GA4; AI
+  assistant referrers are relabelled as their own channel; a lead is a session that reached /thank-you).
+- `/admin/competitors.html` reads `api/weekly-report.js?competitors=1` (POST `?competitors=refresh` takes a
+  snapshot now). The competitor list and checks live in `lib/competitors.js`; snapshots go in Supabase table
+  `site_competitors`, one per Monday run. The ranking check uses DuckDuckGo HTML results for our top Search
+  Console queries; if that returns nothing the page says so rather than showing zeros.
 - `package.json` exists only for `linkedom`, which the report uses to parse pages. No build step.
 
 ## Limits

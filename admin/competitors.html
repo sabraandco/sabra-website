@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Website Dashboard | Sabra &amp; Co.</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  /* Sabra & Co. workspace look, matched to the CRM: light surfaces, warm brown
+     chrome instead of black, Instrument Sans for reading, Cormorant for titles. */
+  :root{
+    --page:#F6F5F2; --card:#FFFFFF; --soft:#FAF9F7; --ink:#43352A; --text:#5A4B3F; --taupe:#706458;
+    --line:#E5E1DA; --line2:#EFEBE5; --sage:#5F7466; --mauve:#8C6E76;
+    --chrome:#4A3A2E; --chrome-text:#FBF6EF; --chrome-muted:rgba(251,246,239,.72);
+    --ok:#4A6A4A; --warn:#8A6A2E; --err:#9A3B2B;
+    --ok-bg:#E2EBE6; --warn-bg:#F3ECDD; --err-bg:#F6E5E0;
+    --cream:#FFFFFF; --linen:#F6F5F2; --charcoal:#43352A; --brown:#5A4B3F;
+    --sans:'Instrument Sans','Helvetica Neue',Arial,sans-serif; --serif:'Cormorant Garamond',Georgia,serif;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;font-family:var(--sans);font-size:15px;line-height:1.5;font-weight:400;color:var(--ink);background:var(--page);}
+  a{color:var(--ink);}
+
+  /* top bar */
+  header.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    padding:.8rem 1.6rem;background:var(--chrome);color:var(--chrome-text);}
+  .brand{white-space:nowrap;font-family:var(--serif);font-size:1.3rem;font-weight:500;letter-spacing:.14em;color:var(--chrome-text);}
+  .bar nav{display:flex;gap:.3rem;align-items:center;}
+  .bar nav a{white-space:nowrap;color:var(--chrome-muted);font-size:.86rem;font-weight:500;text-decoration:none;padding:.42rem .85rem;border-radius:999px;}
+  .bar nav a:hover{color:var(--chrome-text);background:rgba(251,246,239,.08);}
+  .bar nav a.active{color:#fff;background:rgba(251,246,239,.16);}
+
+  main{max-width:1180px;margin:0 auto;padding:1.8rem 1.4rem 5rem;}
+  h1{font-family:var(--serif);font-weight:500;font-size:2.1rem;line-height:1.15;margin:0 0 .25rem;color:var(--ink);}
+  .sub{color:var(--taupe);font-size:.92rem;margin:0 0 1.4rem;line-height:1.6;}
+  .sub a{color:var(--ink);}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.4rem;}
+  .card + .card{margin-top:1rem;}
+
+  /* tabs: pill row, scrolls sideways on a phone */
+  .tab-bar{display:flex;gap:.35rem;margin:0 0 1.2rem;overflow-x:auto;padding:.35rem;background:var(--card);
+    border:1px solid var(--line);border-radius:999px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .tab-bar::-webkit-scrollbar{display:none;}
+  .tab-bar button{font-family:var(--sans);font-size:.88rem;font-weight:500;padding:.5rem 1rem;border:none;border-radius:999px;
+    background:transparent;color:var(--taupe);cursor:pointer;white-space:nowrap;}
+  .tab-bar button:hover{color:var(--ink);background:var(--page);}
+  .tab-bar button.active{color:var(--chrome-text);background:var(--chrome);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.8rem;}
+
+  /* score tiles */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.9rem;margin-bottom:1.6rem;}
+  .tile{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.2rem 1rem;text-align:left;}
+  .tile-label{font-size:.82rem;font-weight:500;color:var(--taupe);margin-bottom:.35rem;}
+  .tile-score{font-family:var(--serif);font-size:3rem;font-weight:500;line-height:1;margin-bottom:.25rem;color:var(--ink);}
+  .tile-sub{font-size:.8rem;color:var(--taupe);line-height:1.4;}
+  .score-hi{color:var(--ok);}
+  .score-mid{color:var(--warn);}
+  .score-lo{color:var(--err);}
+
+  /* tables */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);}
+  table{width:100%;border-collapse:collapse;font-size:.92rem;}
+  th{font-size:.78rem;font-weight:500;color:var(--taupe);padding:.7rem .85rem;border-bottom:1px solid var(--line);
+    text-align:left;white-space:nowrap;background:var(--soft);}
+  td{padding:.85rem;border-bottom:1px solid var(--line2);vertical-align:top;color:var(--ink);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#FCFBF9;}
+  .badge{display:inline-block;padding:.22rem .65rem;font-size:.75rem;font-weight:600;border-radius:999px;text-transform:capitalize;}
+  .badge.hi{background:var(--err-bg);color:var(--err);}
+  .badge.mid{background:var(--warn-bg);color:var(--warn);}
+  .badge.lo{background:var(--ok-bg);color:#3F5145;}
+  .page-url{font-size:.8rem;color:var(--taupe);margin:.15rem 0 .3rem;display:flex;align-items:center;gap:.3rem;}
+  .page-url a{color:var(--taupe);text-decoration:none;}
+  .page-url a:hover{color:var(--ink);text-decoration:underline;}
+  .page-fix{font-size:.8rem;color:var(--ok);}
+  .page-fix.warn{color:var(--warn);}
+  .pg-name{font-weight:600;font-size:.94rem;}
+  .scores-cell{white-space:nowrap;font-weight:600;}
+  .scores-cell .s{font-family:var(--sans);font-size:.98rem;font-weight:600;}
+  .scores-cell .dot{color:var(--line);margin:0 .25rem;font-size:.7rem;vertical-align:middle;}
+  .index-cell{font-size:.84rem;line-height:1.55;}
+  .index-ok{color:var(--ok);} .index-warn{color:var(--warn);} .index-na{color:var(--taupe);}
+  .ri-btn{font-family:var(--sans);font-size:.8rem;font-weight:500;padding:.38rem .8rem;border:1px solid var(--line);border-radius:6px;
+    background:var(--card);color:var(--ink);cursor:pointer;margin-top:.45rem;display:block;white-space:nowrap;}
+  .ri-btn:hover{background:var(--page);}
+  .ri-btn.copied{color:var(--ok);border-color:var(--ok);}
+  .pg-row{cursor:pointer;}
+  .pg-row td:first-child{position:relative;padding-left:1.9rem;}
+  .pg-row td:first-child::before{content:'\25B8';position:absolute;left:.85rem;top:1.05rem;font-size:.7rem;color:var(--taupe);
+    transition:transform .15s;}
+  @media(max-width:700px){#pagesTable tr.pg-row td:first-child{padding-left:2rem;}#pagesTable tr.pg-row td:first-child::before{top:1.15rem;left:.9rem;}}
+  .pg-row.open td:first-child::before{transform:rotate(90deg);}
+  .detail-row td{background:var(--soft);padding:0;}
+  .detail-row.hidden{display:none;}
+  .detail-inner{padding:1.2rem 1.3rem 1.4rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem;}
+  @media(max-width:760px){.detail-inner{grid-template-columns:1fr;}}
+  .detail-col-title{font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:.6rem;}
+  .check-list{list-style:none;margin:0;padding:0;}
+  .check-list li{font-size:.86rem;line-height:1.5;display:flex;gap:.5rem;align-items:flex-start;padding:.18rem 0;color:var(--text);}
+  .check-list li .ck{flex-shrink:0;width:1.1rem;height:1.1rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.68rem;margin-top:.1rem;}
+  .ck-pass{color:var(--ok);background:var(--ok-bg);}
+  .ck-fail{color:var(--err);background:var(--err-bg);}
+  .ck-na{color:var(--taupe);background:var(--line2);}
+  .detail-footer{border-top:1px solid var(--line);padding:.85rem 1.3rem;display:flex;gap:.8rem;align-items:center;}
+  .detail-footer .ri-btn{margin-top:0;}
+
+  /* bar charts */
+  .bar-row{display:flex;align-items:center;gap:.9rem;margin-bottom:.75rem;}
+  .bar-name{width:100px;font-size:.86rem;color:var(--text);flex-shrink:0;}
+  .bar-track{flex:1;background:var(--line2);height:8px;border-radius:999px;overflow:hidden;}
+  .bar-fill{height:8px;border-radius:999px;background:var(--sage);}
+  .bar-val{width:34px;font-size:.88rem;font-weight:600;text-align:right;flex-shrink:0;}
+
+  /* pagespeed */
+  .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem;margin-bottom:1.6rem;}
+  .ps-tile{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;}
+  .ps-label{font-size:.82rem;font-weight:500;color:var(--taupe);margin-bottom:.35rem;}
+  .ps-val{font-family:var(--serif);font-size:2.4rem;font-weight:500;line-height:1;}
+  .ps-unit{font-size:.8rem;color:var(--taupe);}
+
+  /* recommendations */
+  .rec-list{list-style:none;margin:0;padding:0;display:grid;gap:.7rem;}
+  .rec-list li{display:flex;gap:1rem;padding:1rem 1.1rem;border:1px solid var(--line);border-radius:10px;background:var(--card);align-items:flex-start;}
+  .rec-pri{flex-shrink:0;width:72px;padding-top:.05rem;}
+  .rec-body h3{font-family:var(--sans);font-size:.98rem;font-weight:600;margin:0 0 .25rem;color:var(--ink);}
+  .rec-body p{font-size:.9rem;color:var(--text);margin:0;line-height:1.6;}
+  @media(max-width:600px){.rec-list li{flex-direction:column;gap:.5rem;}.rec-pri{width:auto;}}
+
+  /* setup steps */
+  .step{display:flex;gap:1.1rem;padding:1.1rem 0;border-bottom:1px solid var(--line2);}
+  .step:last-child{border-bottom:none;}
+  .step-num{flex-shrink:0;width:2rem;height:2rem;border-radius:50%;background:var(--page);border:1px solid var(--line);display:flex;align-items:center;
+    justify-content:center;font-weight:600;font-size:.88rem;color:var(--taupe);}
+  .step-body h3{font-family:var(--sans);font-size:.96rem;font-weight:600;margin:0 0 .3rem;}
+  .step-body p{font-size:.9rem;color:var(--text);margin:0 0 .5rem;line-height:1.6;}
+  .step-body code{font-size:.82rem;background:var(--page);border:1px solid var(--line2);border-radius:4px;padding:.1rem .4rem;font-family:ui-monospace,monospace;}
+
+  /* forms and buttons */
+  .api-row,.url-row,.rank-kw-add{display:flex;gap:.6rem;flex-wrap:wrap;}
+  .api-row{margin-top:.8rem;} .url-row{margin-bottom:1.4rem;} .rank-kw-add{margin-bottom:1.2rem;}
+  .api-row input,.url-row input,.rank-kw-add input,input[type=password]{flex:1;min-width:0;width:100%;padding:.7rem .85rem;font-family:var(--sans);
+    font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;}
+  .api-row input:focus,.url-row input:focus,.rank-kw-add input:focus,input[type=password]:focus{outline:none;border-color:var(--sage);box-shadow:0 0 0 3px rgba(95,116,102,.15);}
+  button.btn{font-family:var(--sans);font-size:.88rem;font-weight:600;padding:.62rem 1.1rem;border:1px solid var(--chrome);
+    border-radius:6px;background:var(--chrome);color:var(--chrome-text);cursor:pointer;min-height:40px;white-space:nowrap;}
+  button.btn:hover{background:#5A4738;}
+  button.btn:disabled{opacity:.5;cursor:default;}
+  button.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line);}
+  button.btn.ghost:hover{background:var(--page);}
+  button.btn.ghost.active{background:var(--chrome);color:var(--chrome-text);border-color:var(--chrome);}
+  button.btn.sm{min-height:34px;padding:.4rem .85rem;font-size:.82rem;}
+  .status{margin:.7rem 0 0;font-size:.88rem;min-height:1.2em;line-height:1.5;color:var(--taupe);}
+  .status.err{color:var(--err);} .status.ok{color:var(--ok);}
+
+  /* login */
+  .card-center{max-width:380px;margin:14vh auto;padding:2.2rem;border:1px solid var(--line);border-radius:12px;background:var(--card);}
+  label.lbl{display:block;font-size:.84rem;font-weight:500;color:var(--taupe);margin:0 0 .4rem;}
+  .hidden{display:none!important;}
+
+  /* section headings */
+  .section-title{font-family:var(--serif);font-weight:500;font-size:1.55rem;line-height:1.2;margin:0 0 .6rem;color:var(--ink);}
+  .section-sub{font-size:.9rem;color:var(--taupe);margin:-.2rem 0 1.2rem;line-height:1.6;}
+  .divider{border:none;border-top:1px solid var(--line2);margin:1.8rem 0;}
+
+  /* rankings */
+  .rank-table-wrap{overflow-x:auto;}
+  .rank-pos{font-weight:600;font-size:1rem;}
+  .rank-pos.not-seen{font-size:.84rem;font-weight:400;color:var(--taupe);}
+  .rank-change{font-size:.84rem;white-space:nowrap;}
+  .rank-up{color:var(--ok);} .rank-dn{color:var(--err);}
+  .rank-sparkline{display:inline-block;vertical-align:middle;}
+  .rank-few{font-size:.76rem;color:var(--taupe);display:block;}
+  .rank-remove{background:transparent;border:none;color:var(--taupe);cursor:pointer;font-size:1rem;padding:.2rem .45rem;line-height:1;border-radius:6px;}
+  .rank-remove:hover{color:var(--err);background:var(--err-bg);}
+  .rank-tracked{font-size:.84rem;font-weight:500;color:var(--taupe);margin-bottom:1rem;}
+
+  /* analytics */
+  .an-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem;margin-bottom:1.6rem;}
+  .an-tile{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem .9rem;}
+  .an-tile-label{font-size:.82rem;font-weight:500;color:var(--taupe);margin-bottom:.35rem;}
+  .an-tile-val{font-family:var(--serif);font-size:2.4rem;font-weight:500;line-height:1;margin-bottom:.2rem;}
+  .an-tile-sub{font-size:.78rem;color:var(--taupe);}
+  .an-chart-wrap{position:relative;width:100%;height:160px;overflow:hidden;}
+  .an-chart-wrap svg{width:100%;height:100%;}
+  .an-legend{display:flex;gap:1.2rem;margin-top:.5rem;margin-bottom:1.6rem;}
+  .an-leg-item{display:flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--taupe);}
+  .an-leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .an-source-row{display:flex;align-items:center;gap:.8rem;margin-bottom:.7rem;}
+  .an-source-name{width:130px;font-size:.86rem;color:var(--text);flex-shrink:0;}
+  .an-source-track{flex:1;background:var(--line2);height:8px;border-radius:999px;overflow:hidden;}
+  .an-source-fill{height:8px;border-radius:999px;background:var(--sage);}
+  .an-source-val{font-size:.86rem;font-weight:600;width:36px;text-align:right;flex-shrink:0;}
+  .an-source-pct{font-size:.8rem;color:var(--taupe);width:36px;flex-shrink:0;}
+  .an-two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;margin-top:1.4rem;}
+  @media(max-width:760px){.an-two-col{grid-template-columns:1fr;}}
+  .an-section-label{font-size:.86rem;font-weight:600;color:var(--ink);margin-bottom:.8rem;}
+  .an-date-range{font-size:.82rem;font-family:var(--sans);color:var(--taupe);float:right;margin-top:.35rem;}
+  .an-top-pages td:first-child{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .an-connect-prompt{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+
+  @media(max-width:700px){
+    header.bar{padding:.7rem 1rem;}
+    .brand{font-size:1.1rem;}
+    .bar nav a{padding:.38rem .65rem;font-size:.82rem;}
+    .bar nav a.site-link{display:none;}
+    /* pages table becomes stacked cards */
+    #pagesTable thead{display:none;}
+    #pagesTable tr.pg-row{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line2);}
+    #pagesTable tr.pg-row td{border:none;padding:.35rem .9rem;}
+    #pagesTable tr.pg-row td:nth-child(1){grid-column:1/-1;padding-top:.9rem;}
+    #pagesTable tr.pg-row td:nth-child(2),#pagesTable tr.pg-row td:nth-child(5),#pagesTable tr.pg-row td:nth-child(6),#pagesTable tr.pg-row td:nth-child(8){display:none;}
+    #pagesTable tr.pg-row td:nth-child(3){padding-bottom:.9rem;}
+    #pagesTable tr.pg-row td:nth-child(4){display:none;}
+    #pagesTable tr.pg-row td:nth-child(7){text-align:right;padding-bottom:.9rem;}
+    #pagesTable tr.detail-row{display:block;}
+    #pagesTable tr.detail-row td{display:block;}
+    main{padding:1.2rem .9rem 4rem;}
+    h1{font-size:1.75rem;}
+    .tab-panel.active{padding:1.1rem;border-radius:10px;}
+    .tiles,.an-tiles{grid-template-columns:repeat(2,1fr);gap:.65rem;}
+    .tile-score{font-size:2.4rem;}
+    .ps-grid{grid-template-columns:repeat(2,1fr);}
+    .bar-name{width:84px;font-size:.82rem;}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login">
+  <div class="card-center">
+    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">SEO Dashboard</h1>
+    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Sabra &amp; Co.</p>
+    <div style="margin-bottom:1.1rem;">
+      <label class="lbl" for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password"/>
+    </div>
+    <button class="btn" id="loginBtn" style="width:100%;">Sign in</button>
+    <p class="status" id="loginStatus" role="status"></p>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden">
+<header class="bar">
+  <span class="brand">SABRA &amp; CO.</span>
+  <nav>
+    <a href="/admin/seo.html">Dashboard</a>
+    <a href="/admin/visitors.html">Visitors</a>
+    <a href="/admin/competitors.html" class="active">Competitors</a>
+    <a href="/admin/reports.html">Reports</a>
+    <a href="/admin/newsletter.html">Newsletter</a>
+    <a class="site-link" href="https://www.sabraandcompany.com/" target="_blank" rel="noopener">View site &#8599;</a>
+  </nav>
+</header>
+<main>
+  <h1>Competitors</h1>
+  <p class="sub">Colorado Springs interior design studios and the directories that compete for the same searches. A new snapshot is taken every Monday with the weekly report.</p>
+  <style>
+    .ct{width:100%;border-collapse:collapse;font-size:.88rem}
+    .ct th{text-align:left;font-weight:500;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe);padding:.6rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
+    .ct th.n,.ct td.n{text-align:right;font-variant-numeric:tabular-nums}
+    .ct td{padding:.75rem .5rem;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--ink2)}
+    .ct td.who b{display:block;color:var(--ink);font-weight:500}.ct td.who a{font-size:.78rem;color:var(--taupe);text-decoration:none}
+    .thr{display:inline-block;min-width:2.2rem;text-align:center;font-size:.78rem;padding:.2rem .5rem;border-radius:999px;background:#EFEDE9;color:var(--ink2)}
+    .thr.hi{background:#F1E6E8;color:var(--mauve)}.thr.md{background:#F4EFE3;color:#8A6D3B}
+    .bar{display:inline-block;width:80px;height:6px;background:var(--line);border-radius:3px;vertical-align:middle;margin-right:.5rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--mauve)}
+    .y{color:var(--sage)}.nn{color:var(--line)}
+    .d{font-size:.72rem;color:var(--taupe)}.up{color:var(--mauve)}.dn{color:var(--sage)}
+    .wrap{overflow-x:auto}
+    .note{font-size:.82rem;color:var(--taupe);margin:.8rem 0 0;line-height:1.6}
+    .qt{width:100%;border-collapse:collapse;font-size:.86rem}.qt td,.qt th{padding:.55rem .5rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.qt th{font-weight:500;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
+    .qt .us{color:var(--ink);font-weight:500}.host{display:inline-block;font-size:.76rem;padding:.1rem .45rem;border-radius:999px;background:var(--page);margin:.1rem .2rem .1rem 0;color:var(--ink2)}.host.me{background:#E9F0EC;color:#3F6B55}.host.c{background:#F1E6E8;color:var(--mauve)}
+    .top{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-bottom:.4rem}
+    @media (max-width:760px){
+      .ct thead{display:none}.ct tr{display:grid;grid-template-columns:1fr auto;gap:.2rem .8rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
+      .ct td{display:block;padding:0;border:0}.ct td.who{grid-column:1}.ct td.thrc{grid-column:2;grid-row:1;justify-self:end}
+      .ct td.n{text-align:left;font-size:.8rem}.ct td.n::before{content:attr(data-l) ": ";color:var(--taupe)}.ct td.flags{grid-column:1/-1;font-size:.8rem}
+    }
+  </style>
+
+  <div class="card">
+    <div class="top"><h2 class="section-title" style="margin:0">How we compare</h2>
+      <span><button class="btn ghost sm" id="refreshBtn">Take a snapshot now</button> <span class="d" id="when"></span></span></div>
+    <p class="section-sub" style="margin-top:.4rem">Threat (0 to 100) is mostly how often they rank above us on our own top searches, plus a little for site strength (reviews, FAQs, a blog, an llms.txt). "Beat us on" and "In top 3" count our top 10 searches. Grey means we could not check.</p>
+    <div class="wrap" id="table"><p class="note" style="text-align:center;padding:1.5rem 0">Loading…</p></div>
+    <p class="note" id="serpNote"></p>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h2 class="section-title" style="font-size:1.25rem">Our top searches and who shows up</h2>
+    <p class="section-sub">From Google Search Console: the searches we appear for most. The chips are the first results we found for each, with us in green and tracked competitors in rose.</p>
+    <div class="wrap" id="queries"></div>
+  </div>
+</main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---------------------------------------------------------------- storage
+  function store(k,v){
+    try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){}
+  }
+
+  // ---------------------------------------------------------------- login
+  function showApp(){
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    initApp();
+  }
+
+  // On load, check if the session cookie is still valid — skip the login screen if so.
+  fetch('/api/admin-login',{method:'GET',credentials:'same-origin'})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(o){ if(o&&o.ok){ showApp(); } })
+    .catch(function(){});
+
+  $('loginBtn').addEventListener('click', function(){
+    var st=$('loginStatus'); st.className='status'; st.textContent='Checking...';
+    fetch('/api/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',body:JSON.stringify({password:$('pw').value})})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+      .then(function(o){
+        if(o&&o.ok){ st.textContent=''; showApp(); }
+        else{ st.className='status err'; st.textContent=(o&&o.error)||'Could not sign in.'; }
+      })
+      .catch(function(){ st.className='status err'; st.textContent='Could not reach the server.'; });
+  });
+  $('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') $('loginBtn').click(); });
+
+  var SNAPS=[], SORT={k:'threat',d:-1};
+  var H=function(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var tick=function(b){ return b?'<span class="y">\u2713</span>':'<span class="nn">\u2014</span>'; };
+  function render(){
+    var cur=SNAPS[0], prev=SNAPS[1]; var w=$('table');
+    if(!cur){ w.innerHTML='<p class="note" style="text-align:center;padding:1.5rem 0">No snapshot yet. Press "Take a snapshot now" (it takes about a minute), or wait for Monday\u2019s report.</p>'; $('queries').innerHTML=''; $('when').textContent=''; return; }
+    var d=cur.data, pm={}; if(prev) prev.data.competitors.forEach(function(c){ pm[c.domain]=c; });
+    $('when').textContent='Last snapshot '+new Date(d.takenAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    var rows=d.competitors.slice().sort(function(a,b){ var x=val(a,SORT.k),y=val(b,SORT.k); return x<y?-SORT.d:x>y?SORT.d:0; });
+    function val(c,k){ if(k==='threat') return c.threat; if(k==='name') return c.name.toLowerCase(); if(k==='beat') return c.serp?c.serp.beat:-1; if(k==='top3') return c.serp?c.serp.top3:-1; if(k==='posts') return c.site.blogPosts||0; if(k==='reviews') return c.site.reviewCount||0; return 0; }
+    function delta(a,b){ if(a==null||b==null||a===b) return ''; var up=a>b; return ' <span class="d '+(up?'up':'dn')+'">'+(up?'\u25B2':'\u25BC')+Math.abs(a-b)+'</span>'; }
+    var th=function(k,l,n){ return '<th class="'+(n?'n':'')+'" data-k="'+k+'">'+l+(SORT.k===k?(SORT.d<0?' \u2193':' \u2191'):'')+'</th>'; };
+    var html='<table class="ct"><thead><tr>'+th('name','Competitor')+'<th>Type</th>'+th('threat','Threat')+th('beat','Beat us on',1)+th('top3','In top 3',1)+th('posts','Blog posts',1)+th('reviews','Reviews on site',1)+'<th class="flags">Site signals</th></tr></thead><tbody>';
+    rows.forEach(function(c){ var p=pm[c.domain], s=c.site, sp=c.serp;
+      var flags=[s.hasLocalBusiness?'Business schema':null,s.hasFaq?'FAQ':null,s.hasLlms?'llms.txt':null,s.mentionsSprings?'Mentions Colorado Springs':null].filter(Boolean).join(' \u00b7 ')||(s.reachable?'None found':'Site did not respond');
+      html+='<tr><td class="who"><b>'+H(c.name)+'</b><a href="https://'+H(c.domain)+'" target="_blank" rel="noopener">'+H(c.domain)+' \u2197</a></td><td>'+H(c.type)+'</td>'
+        +'<td class="thrc"><span class="thr '+(c.threat>=60?'hi':c.threat>=35?'md':'')+'">'+c.threat+'</span>'+(p?delta(c.threat,p.threat):'')+'</td>'
+        +'<td class="n" data-l="Beat us on">'+(sp?'<span class="bar"><i style="width:'+Math.round(sp.beat/sp.of*100)+'%"></i></span>'+sp.beat+' of '+sp.of:'<span class="d">not checked</span>')+'</td>'
+        +'<td class="n" data-l="In top 3">'+(sp?sp.top3:'<span class="d">\u2014</span>')+'</td>'
+        +'<td class="n" data-l="Blog posts">'+(s.blogPosts==null?'<span class="d">\u2014</span>':s.blogPosts+(p&&p.site?delta(s.blogPosts,p.site.blogPosts):''))+'</td>'
+        +'<td class="n" data-l="Reviews">'+(s.hasReviews?(s.rating?s.rating.toFixed(1)+' \u2605 ':'')+(s.reviewCount||''):'<span class="d">\u2014</span>')+'</td>'
+        +'<td class="flags">'+flags+'</td></tr>'; });
+    w.innerHTML=html+'</tbody></table>';
+    Array.prototype.forEach.call(w.querySelectorAll('th[data-k]'),function(t){ t.addEventListener('click',function(){ var k=t.getAttribute('data-k'); if(SORT.k===k) SORT.d=-SORT.d; else { SORT.k=k; SORT.d=k==='name'?1:-1; } render(); }); });
+    $('serpNote').textContent=d.serpOk?'':'The search lookup did not return results in this snapshot, so Threat reflects site strength only. It retries with the next snapshot.';
+    var cd={}; d.competitors.forEach(function(c){ cd[c.domain]=1; });
+    $('queries').innerHTML=d.queries.length?'<table class="qt"><thead><tr><th>Search</th><th>Impressions</th><th>Our position</th><th>First results</th></tr></thead><tbody>'+d.queries.map(function(q){
+      return '<tr><td class="us">'+H(q.query)+'</td><td>'+(q.impressions==null?'\u2014':q.impressions)+'</td><td>'+(q.position==null?'\u2014':q.position.toFixed(1))+'</td><td>'+(q.top.length?q.top.slice(0,8).map(function(h){ return '<span class="host '+(h===d.us?'me':cd[h]?'c':'')+'">'+H(h)+'</span>'; }).join(''):'<span class="d">not checked</span>')+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="note">No searches recorded yet.</p>';
+  }
+  function load(){
+    fetch('/api/weekly-report?competitors=1',{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
+      if(!d||!d.ok){ $('table').innerHTML='<p class="note">'+H((d&&d.error)||'Could not load.')+'</p>'; return; }
+      SNAPS=d.snapshots; render();
+    }).catch(function(){ $('table').innerHTML='<p class="note">Could not reach the server.</p>'; });
+  }
+  function initApp(){
+    load();
+    $('refreshBtn').addEventListener('click',function(){ var b=$('refreshBtn'); b.disabled=true; b.textContent='Checking 13 sites\u2026';
+      fetch('/api/weekly-report?competitors=refresh',{method:'POST',credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
+        if(d&&d.ok){ SNAPS=d.snapshots; render(); } else { $('serpNote').textContent='Snapshot failed: '+((d&&d.error)||'unknown error'); }
+      }).catch(function(){ $('serpNote').textContent='The snapshot took too long. Try again in a minute.'; }).then(function(){ b.disabled=false; b.textContent='Take a snapshot now'; }); });
+  }
+})();
+</script>
+</body>
+</html>
