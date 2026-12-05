@@ -267,7 +267,7 @@
     .ct td.who b{display:block;color:var(--ink);font-weight:500}.ct td.who a{font-size:.78rem;color:var(--taupe);text-decoration:none}
     .thr{display:inline-block;min-width:2.2rem;text-align:center;font-size:.78rem;padding:.2rem .5rem;border-radius:999px;background:#EFEDE9;color:var(--ink2)}
     .thr.hi{background:#F1E6E8;color:var(--mauve)}.thr.md{background:#F4EFE3;color:#8A6D3B}
-    .bar{display:inline-block;width:80px;height:6px;background:var(--line);border-radius:3px;vertical-align:middle;margin-right:.5rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--mauve)}
+    .meter{display:inline-block;width:80px;height:6px;background:var(--line);border-radius:3px;vertical-align:middle;margin-right:.5rem;overflow:hidden}.meter i{display:block;height:100%;background:var(--mauve)}
     .y{color:var(--sage)}.nn{color:var(--line)}
     .d{font-size:.72rem;color:var(--taupe)}.up{color:var(--mauve)}.dn{color:var(--sage)}
     .wrap{overflow-x:auto}
@@ -348,7 +348,7 @@
       var flags=[s.hasLocalBusiness?'Business schema':null,s.hasFaq?'FAQ':null,s.hasLlms?'llms.txt':null,s.mentionsSprings?'Mentions Colorado Springs':null].filter(Boolean).join(' \u00b7 ')||(s.reachable?'None found':'Site did not respond');
       html+='<tr><td class="who"><b>'+H(c.name)+'</b><a href="https://'+H(c.domain)+'" target="_blank" rel="noopener">'+H(c.domain)+' \u2197</a></td><td>'+H(c.type)+'</td>'
         +'<td class="thrc"><span class="thr '+(c.threat>=60?'hi':c.threat>=35?'md':'')+'">'+c.threat+'</span>'+(p?delta(c.threat,p.threat):'')+'</td>'
-        +'<td class="n" data-l="Beat us on">'+(sp?'<span class="bar"><i style="width:'+Math.round(sp.beat/sp.of*100)+'%"></i></span>'+sp.beat+' of '+sp.of:'<span class="d">not checked</span>')+'</td>'
+        +'<td class="n" data-l="Beat us on">'+(sp?'<span class="meter"><i style="width:'+Math.round(sp.beat/sp.of*100)+'%"></i></span>'+sp.beat+' of '+sp.of:'<span class="d">not checked</span>')+'</td>'
         +'<td class="n" data-l="In top 3">'+(sp?sp.top3:'<span class="d">\u2014</span>')+'</td>'
         +'<td class="n" data-l="Blog posts">'+(s.blogPosts==null?'<span class="d">\u2014</span>':s.blogPosts+(p&&p.site?delta(s.blogPosts,p.site.blogPosts):''))+'</td>'
         +'<td class="n" data-l="Reviews">'+(s.hasReviews?(s.rating?s.rating.toFixed(1)+' \u2605 ':'')+(s.reviewCount||''):'<span class="d">\u2014</span>')+'</td>'
