@@ -1,0 +1,84 @@
+/* The look of every /admin page: a dark frosted top bar with pill links and the current page as a white pill,
+   a dark photo welcome on the Overview, cream pages with white cards everywhere else. Cormorant Garamond for
+   headings (the site's serif) and Instrument Sans for everything else. The bar itself is built by /admin/adminbar.js
+   from <header class="abar" data-current="..."></header>, so every page shows the same links. */
+:root {
+  --ad-bg: #F6F5F2; --ad-surface: #FFFFFF; --ad-sand: #F1ECE4; --ad-line: #E5E1DA;
+  --ad-ink: #1F1814; --ad-ink-2: #5A4B3F; --ad-ink-3: #706458;
+  --ad-dark: #1F1814; --ad-warm: #D9C3A5; --ad-sage: #5F7466; --ad-mauve: #8C6E76;
+  --ad-good: #4A6A4A; --ad-good-bg: #E2EBE6; --ad-warn: #8A6A2E; --ad-warn-bg: #F3ECDD; --ad-bad: #9A3B2B; --ad-bad-bg: #F6E5E0;
+  --ad-serif: 'Cormorant Garamond', Georgia, serif;
+  --ad-sans: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+  --ad-r: 16px;
+  --abar-h: 84px;
+}
+body { background: var(--ad-bg); }
+
+/* ---------- top bar ---------- */
+header.abar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: .35rem; height: var(--abar-h); padding: 0 clamp(1.1rem, 2.5vw, 2.5rem); box-sizing: border-box;
+  background: rgba(31,24,20,.84); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid rgba(255,255,255,.08); color: #fff; font: 500 15px/1 var(--ad-sans); white-space: nowrap; }
+.abar__brand { display: flex; align-items: center; gap: .7rem; margin-right: 1rem; padding-right: 1.3rem; border-right: 1px solid rgba(255,255,255,.16); color: #fff; text-decoration: none; }
+.abar__brand img { width: 38px; height: 38px; padding: 5px; box-sizing: border-box; border-radius: 11px; background: #fff; object-fit: contain; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.abar__brand span { font-family: var(--ad-serif); font-size: 1.25rem; font-weight: 500; letter-spacing: .12em; }
+.abar__brand small { font-family: var(--ad-sans); font-size: .78rem; font-weight: 500; letter-spacing: .02em; color: rgba(255,255,255,.6); margin-left: .5rem; }
+.abar__nav { display: flex; align-items: center; gap: .2rem; min-width: 0; }
+.abar a.abar__link { display: inline-flex; align-items: center; height: 42px; padding: 0 1.05rem; border-radius: 999px; color: rgba(255,255,255,.78); text-decoration: none; font-size: .92rem; transition: background-color .2s, color .2s; }
+.abar a.abar__link:hover { background: rgba(255,255,255,.1); color: #fff; }
+.abar a.abar__link[aria-current="page"] { background: #fff; color: var(--ad-dark); }
+.abar__end { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
+.abar__out { display: inline-flex; align-items: center; height: 42px; padding: 0 1.25rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: 500 .92rem var(--ad-sans); text-decoration: none; cursor: pointer; }
+.abar__out:hover { background: #fff; color: var(--ad-dark); border-color: #fff; }
+.abar a:focus-visible, .abar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 1100px) { .abar a.abar__link { padding: 0 .7rem; font-size: .86rem; } }
+
+/* phones and small tablets: a Menu button opens a full-width list (built by adminbar.js) */
+.abar__menu { display: none; }
+.abar__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.abar__sheet[hidden] { display: none !important; }
+@media (max-width: 900px) {
+  :root { --abar-h: 62px; }
+  header.abar { padding: 0 1rem; gap: .5rem; }
+  .abar .abar__nav, .abar .abar__end { display: none !important; }
+  .abar__brand { margin-right: 0; padding-right: 0; border-right: 0; }
+  .abar__brand img { width: 34px; height: 34px; }
+  .abar__brand small { display: none; }
+  .abar__menu { display: inline-flex; align-items: center; gap: .7rem; margin-left: auto; height: 42px; padding: 0 .6rem 0 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; font: 500 14px/1 var(--ad-sans); cursor: pointer; }
+  .abar__burger { display: grid; gap: 4px; width: 28px; height: 28px; place-content: center; border-radius: 50%; background: #fff; }
+  .abar__burger i { display: block; width: 13px; height: 1.5px; background: var(--ad-dark); border-radius: 2px; transition: transform .2s, opacity .2s; }
+  .abar__menu[aria-expanded="true"] .abar__burger i:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+  .abar__menu[aria-expanded="true"] .abar__burger i:nth-child(2) { opacity: 0; }
+  .abar__menu[aria-expanded="true"] .abar__burger i:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
+  .abar__sheet { position: fixed; z-index: 1000000; inset: var(--abar-h) 0 0 0; display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); overflow-y: auto; background: rgba(31,24,20,.95); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font: 500 17px/1.2 var(--ad-sans); }
+  .abar__sheet a, .abar__sheet button { display: flex; align-items: center; min-height: 54px; padding: 0 1.25rem; border-radius: 16px; border: 0; background: transparent; color: rgba(255,255,255,.88); font: inherit; text-decoration: none; text-align: left; cursor: pointer; }
+  .abar__sheet a:hover, .abar__sheet a:focus-visible { background: rgba(255,255,255,.1); color: #fff; outline: none; }
+  .abar__sheet a[aria-current="page"] { background: #fff; color: var(--ad-dark); }
+  .abar__sheet .abar__sheet-out { margin-top: auto; justify-content: center; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; color: #fff; }
+  html.abar-open, html.abar-open body { overflow: hidden; }
+}
+
+/* ---------- sign in: a dark full screen with one white card ---------- */
+#login { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem; background: var(--ad-dark) url(/images/sage-bedroom-wide.webp) center/cover; }
+#login::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(31,24,20,.55), rgba(31,24,20,.85)); }
+#login > div { position: relative; margin: 0 !important; max-width: 400px !important; width: 100%; background: #fff !important; border: 0 !important; border-radius: 18px !important; padding: 2.2rem 2rem !important; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+#login h1 { font-family: var(--ad-serif) !important; font-weight: 500 !important; font-size: 2rem !important; color: var(--ad-ink) !important; margin: 0 0 .2rem !important; }
+#login input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: .75rem .9rem; border: 1px solid var(--ad-line); border-radius: 10px; background: #fff; color: var(--ad-ink); }
+#login button { width: 100%; margin-top: .3rem; min-height: 46px; border: 0; border-radius: 999px; background: var(--ad-dark); color: #fff; font: 600 .95rem var(--ad-sans); cursor: pointer; }
+#login button:hover { background: #3a2f28; }
+
+/* ---------- dark heading band at the top of the inner pages ---------- */
+.ad-band { background: var(--ad-dark); color: #fff; padding: 2.6rem 1.4rem 2.4rem; }
+.ad-band > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
+.ad-band .ad-eyebrow { display: flex; align-items: center; gap: .6rem; margin: 0 auto .7rem; font-size: .72rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--ad-warm); }
+.ad-band .ad-eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--ad-warm); }
+.ad-band h1 { font-family: var(--ad-serif); font-weight: 500; font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem); line-height: 1.02; margin: 0 auto .5rem; color: #fff; }
+.ad-band h1 em { font-style: italic; color: var(--ad-warm); }
+.ad-band p, .ad-band .sub { color: #CFC8BF; font-size: .95rem; line-height: 1.6; margin: 0 auto; max-width: 1180px; }
+.ad-band p a, .ad-band .sub a { color: #fff; text-decoration-color: var(--ad-warm); }
+.ad-band .ad-back { display: block; margin-bottom: .8rem; color: #CFC8BF; font-size: .88rem; text-decoration: none; }
+.ad-band .ad-back:hover { color: #fff; }
+@media (max-width: 700px) { .ad-band { padding: 1.7rem 1rem 1.6rem; } }
+
+/* buttons that other admin pages reuse */
+.ad-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem 1.25rem; border-radius: 999px; background: var(--ad-dark); color: #fff; font: 600 .9rem var(--ad-sans); text-decoration: none; border: 0; cursor: pointer; transition: background-color .2s; }
+.ad-btn:hover { background: #3a2f28; }

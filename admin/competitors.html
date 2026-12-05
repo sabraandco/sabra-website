@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow"/>
 <title>Website Dashboard | Sabra &amp; Co.</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/admin/admin.css"/>
 <style>
   /* Sabra & Co. workspace look, matched to the CRM: light surfaces, warm brown
      chrome instead of black, Instrument Sans for reading, Cormorant for titles. */
@@ -232,8 +233,8 @@
 <!-- LOGIN -->
 <section id="login">
   <div class="card-center">
-    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">SEO Dashboard</h1>
-    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Sabra &amp; Co.</p>
+    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">Sabra &amp; Co.</h1>
+    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Site admin</p>
     <div style="margin-bottom:1.1rem;">
       <label class="lbl" for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password"/>
@@ -245,20 +246,13 @@
 
 <!-- APP -->
 <div id="app" class="hidden">
-<header class="bar">
-  <span class="brand">SABRA &amp; CO.</span>
-  <nav>
-    <a href="/admin/seo.html">Dashboard</a>
-    <a href="/admin/visitors.html">Visitors</a>
-    <a href="/admin/competitors.html" class="active">Competitors</a>
-    <a href="/admin/reports.html">Reports</a>
-    <a href="/admin/newsletter.html">Newsletter</a>
-    <a class="site-link" href="https://www.sabraandcompany.com/" target="_blank" rel="noopener">View site &#8599;</a>
-  </nav>
-</header>
-<main>
+<header class="abar" data-current="competitors"></header>
+<header class="ad-band">
+  <p class="ad-eyebrow">Sabra &amp; Co. · Competitors</p>
   <h1>Competitors</h1>
   <p class="sub">Colorado Springs interior design studios and the directories that compete for the same searches. A new snapshot is taken every Monday with the weekly report.</p>
+</header>
+<main>
   <style>
     .ct{width:100%;border-collapse:collapse;font-size:.88rem}
     .ct th{text-align:left;font-weight:500;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe);padding:.6rem .5rem;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
@@ -375,5 +369,6 @@
   }
 })();
 </script>
+<script src="/admin/adminbar.js" defer></script>
 </body>
 </html>

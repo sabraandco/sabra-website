@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow"/>
 <title>Website Dashboard | Sabra &amp; Co.</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/admin/admin.css"/>
 <style>
   /* Sabra & Co. workspace look, matched to the CRM: light surfaces, warm brown
      chrome instead of black, Instrument Sans for reading, Cormorant for titles. */
@@ -232,8 +233,8 @@
 <!-- LOGIN -->
 <section id="login">
   <div class="card-center">
-    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">SEO Dashboard</h1>
-    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Sabra &amp; Co.</p>
+    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">Sabra &amp; Co.</h1>
+    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Site admin</p>
     <div style="margin-bottom:1.1rem;">
       <label class="lbl" for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password"/>
@@ -245,20 +246,13 @@
 
 <!-- APP -->
 <div id="app" class="hidden">
-<header class="bar">
-  <span class="brand">SABRA &amp; CO.</span>
-  <nav>
-    <a href="/admin/seo.html" class="active">Dashboard</a>
-    <a href="/admin/visitors.html">Visitors</a>
-    <a href="/admin/competitors.html">Competitors</a>
-    <a href="/admin/reports.html">Reports</a>
-    <a href="/admin/newsletter.html">Newsletter</a>
-    <a class="site-link" href="https://www.sabraandcompany.com/" target="_blank" rel="noopener">View site &#8599;</a>
-  </nav>
-</header>
-<main>
+<header class="abar" data-current="seo"></header>
+<header class="ad-band">
+  <p class="ad-eyebrow">Sabra &amp; Co. · SEO · GEO · AEO</p>
   <h1>Website dashboard</h1>
   <p class="sub">Site health for sabraandcompany.com, checked live every time you open this page. <span id="googleStatusBadge"></span></p>
+</header>
+<main>
 
   <nav class="tab-bar" role="tablist">
     <button role="tab" class="active" data-tab="overview">Overview</button>
@@ -1076,9 +1070,9 @@
     // badge in subtitle
     var badge=$('googleStatusBadge');
     if(connected){
-      badge.innerHTML='<span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.78rem;color:var(--ok);vertical-align:middle;">&#10003; Google connected</span>';
+      badge.innerHTML='<span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.78rem;color:#9FCDA9;vertical-align:middle;">&#10003; Google connected</span>';
     } else {
-      badge.innerHTML='<span style="font-size:.78rem;color:var(--taupe);vertical-align:middle;"><a href="#" id="badgeConnectLink" style="color:var(--taupe);">Connect Google</a></span>';
+      badge.innerHTML='<span style="font-size:.78rem;vertical-align:middle;"><a href="#" id="badgeConnectLink" style="color:#fff;">Connect Google</a></span>';
       var lnk=$('badgeConnectLink');
       if(lnk) lnk.addEventListener('click',function(e){
         e.preventDefault();
@@ -1564,5 +1558,6 @@
 
 })();
 </script>
+<script src="/admin/adminbar.js" defer></script>
 </body>
 </html>

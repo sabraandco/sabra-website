@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>Send a Newsletter | Sabra &amp; Co.</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400&family=Cormorant+Garamond:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/admin/admin.css"/>
 <style>
   :root{--cream:#F5F0E8;--charcoal:#1E1A16;--brown:#3A2E24;--muted:#6D6154;--line:rgba(155,135,108,.38);}
   *{box-sizing:border-box;}
@@ -52,8 +53,8 @@
 
 <section id="login">
   <div class="card">
-    <h1 style="text-align:center;">Newsletter</h1>
-    <p class="sub" style="text-align:center;margin-bottom:1.4rem">Sabra &amp; Co.</p>
+    <h1 style="text-align:center;">Sabra &amp; Co.</h1>
+    <p class="sub" style="text-align:center;margin-bottom:1.4rem">Site admin</p>
     <div class="field">
       <label for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password"/>
@@ -64,17 +65,14 @@
 </section>
 
 <div id="app" class="hidden">
-<header class="bar">
-  <span class="brand">SABRA &amp; CO.</span>
-  <nav style="display:flex;gap:1.4rem;align-items:center;">
-    <a href="/admin/seo.html" style="color:var(--muted);font-size:.8rem;text-decoration:none;">Dashboard</a>
-    <a href="/admin/reports.html" style="color:var(--muted);font-size:.8rem;text-decoration:none;margin-left:1rem;">Reports</a>
-  </nav>
-</header>
-<main>
+<header class="abar" data-current="newsletter"></header>
+<header class="ad-band">
+  <p class="ad-eyebrow">Sabra &amp; Co. · Newsletter</p>
   <h1>Send a newsletter</h1>
   <p class="sub">Choose the email file, send yourself a test, then send it to your list.
   It goes out through Resend exactly as designed, fonts and all.</p>
+</header>
+<main>
 
   <div class="grid">
     <div>
@@ -151,6 +149,9 @@
     $('app').classList.add('hidden'); $('login').classList.remove('hidden');
     $('loginStatus').className = 'status err'; $('loginStatus').textContent = msg || '';
   }
+
+  // already signed in on another admin page? skip the password
+  fetch('/api/admin-login', {credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(o){ if(o && o.ok) showApp(); }).catch(function(){});
 
   $('loginBtn').addEventListener('click', function(){
     var st = $('loginStatus'); st.className = 'status'; st.textContent = 'Checking...';
@@ -248,5 +249,6 @@
   });
 })();
 </script>
+<script src="/admin/adminbar.js" defer></script>
 </body>
 </html>

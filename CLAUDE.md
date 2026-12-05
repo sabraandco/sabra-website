@@ -44,6 +44,10 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   plus `dateModified` in a WebPage JSON-LD block. When you change one of those pages, update both dates.
 
 ## Dashboard and weekly report
+- `/admin/` (admin/index.html) is the Overview: welcome, status tiles, tools, latest visitors and the last report.
+  Every admin page shares `admin/admin.css` and the bar built by `admin/adminbar.js` from
+  `<header class="abar" data-current="..."></header>`; a new page gets its link added in adminbar.js. The dark
+  heading band is `<header class="ad-band">` above `<main>`. Log out is `api/admin-login.js?logout=1`.
 - `admin/audit-core.js` is the one SEO/AEO/GEO audit. The dashboard (`admin/seo.html`) and the weekly
   email (`api/weekly-report.js`) both use it, so change checks there and both stay in step.
 - The weekly report emails Sabra every Monday about 7am Mountain (cron in `vercel.json`). It needs the

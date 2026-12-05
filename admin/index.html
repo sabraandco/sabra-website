@@ -4,11 +4,215 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>Website Dashboard | Sabra &amp; Co.</title>
-<meta http-equiv="refresh" content="0;url=/admin/seo.html"/>
-<script>location.replace('/admin/seo.html' + location.search + location.hash);</script>
+<title>Overview | Sabra &amp; Co. admin</title>
+<link rel="icon" href="/favicon.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/admin/admin.css"/>
+<style>
+  /* Overview: a dark photo welcome under the bar with the site's status on glass tiles, then the tools and the
+     latest numbers on white cards. The bar is fixed here so the photo runs up behind it. */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--ad-sans);font-size:15px;line-height:1.5;color:var(--ad-ink);background:var(--ad-bg);-webkit-font-smoothing:antialiased}
+  header.abar{position:fixed;left:0;right:0}
+  .hidden{display:none!important}
+  .status{margin:.7rem 0 0;font-size:.88rem;min-height:1.2em;color:var(--ad-ink-3)} .status.err{color:var(--ad-bad)}
+  label.lbl{display:block;font-size:.84rem;font-weight:500;color:var(--ad-ink-3);margin:0 0 .4rem}
+  .ov-hero{position:relative;isolation:isolate;overflow:hidden;padding:calc(var(--abar-h) + 4.5rem) 1.5rem 2.5rem;background:var(--ad-dark);color:#fff}
+  .ov-hero>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 55%;opacity:.6}
+  .ov-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(31,24,20,.55) 0%,rgba(31,24,20,.35) 40%,rgba(31,24,20,.94) 100%)}
+  .ov-in{max-width:1240px;margin:0 auto}
+  .ov-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.25rem 2rem}
+  .ov-eyebrow{display:flex;align-items:center;gap:.6rem;font-size:.74rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--ad-warm);margin:0 0 1rem}
+  .ov-eyebrow::before{content:"";width:28px;height:1px;background:var(--ad-warm)}
+  .ov-hero h1{font-family:var(--ad-serif);font-weight:500;font-size:clamp(2.8rem,1.8rem + 3.6vw,5rem);line-height:.98;margin:0;color:#fff;letter-spacing:-.005em}
+  .ov-hero h1 em{font-style:italic;font-weight:400;color:var(--ad-warm)}
+  .ov-hero p.lead{margin:1rem 0 0;font-size:1.05rem;color:#DCD4CA;max-width:52ch}
+  .ov-live{display:inline-flex;align-items:center;gap:.55rem;padding:.55rem 1rem;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:.88rem;font-weight:500;color:#fff}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b9ad9f}
+  .dot.ok{background:#6fd08f;box-shadow:0 0 0 4px rgba(111,208,143,.18)} .dot.wait{background:#f0bb4a} .dot.bad{background:#ef7666}
+  .ov-stats{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:2.75rem}
+  .ov-stat{display:flex;flex-direction:column;gap:.35rem;padding:1.3rem 1.4rem;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);color:inherit;text-decoration:none;transition:background-color .2s}
+  a.ov-stat:hover{background:rgba(255,255,255,.14)}
+  .ov-stat .lbl{font-size:.7rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#C4BBB0}
+  .ov-stat b{font-family:var(--ad-serif);font-weight:500;font-size:2.4rem;line-height:1.05;color:#fff}
+  .ov-stat span.d{font-size:.88rem;color:#D5CDC3;line-height:1.45}
+  .ov{max-width:1240px;margin:0 auto;padding:3.5rem 1.5rem 5rem}
+  .ov-h2{font-family:var(--ad-serif);font-weight:500;font-size:2.3rem;line-height:1.1;margin:0 0 1.25rem;color:var(--ad-ink)}
+  .ov-h2 em{font-style:italic;font-weight:400;color:var(--ad-mauve)}
+  .ov-tools{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));margin-bottom:3.5rem}
+  .ov-tool{position:relative;display:flex;flex-direction:column;gap:.45rem;padding:1.6rem 1.5rem 1.4rem;background:var(--ad-surface);border:1px solid var(--ad-line);border-radius:var(--ad-r);color:var(--ad-ink);text-decoration:none;transition:border-color .25s,transform .25s}
+  .ov-tool:hover,.ov-tool:focus-visible{border-color:var(--ad-ink);transform:translateY(-2px)}
+  .ov-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ad-dark);color:var(--ad-warm);margin-bottom:.7rem}
+  .ov-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ov-tool strong{font-family:var(--ad-serif);font-weight:500;font-size:1.7rem;line-height:1.1}
+  .ov-tool span.t{font-size:.93rem;line-height:1.55;color:var(--ad-ink-2)}
+  .ov-tool em{margin-top:auto;padding-top:1rem;font-style:normal;font-weight:600;font-size:.88rem;color:var(--ad-ink);display:inline-flex;gap:.4rem;align-items:center}
+  .ov-tool em::after{content:"→";transition:transform .25s} .ov-tool:hover em::after{transform:translateX(4px)}
+  .ov-cols{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+  @media (min-width:900px){.ov-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  .ov-panel{background:var(--ad-surface);border:1px solid var(--ad-line);border-radius:var(--ad-r);padding:1.75rem 1.75rem 1.5rem}
+  .ov-panel h2{font-family:var(--ad-serif);font-weight:500;font-size:1.8rem;margin:0 0 1.1rem;color:var(--ad-ink)}
+  ul.list{list-style:none;margin:0;padding:0}
+  ul.list li{padding:.9rem 0;border-top:1px solid var(--ad-line);line-height:1.45}
+  ul.list li:first-child{border-top:0;padding-top:0}
+  ul.list a{color:var(--ad-ink);text-decoration-color:var(--ad-warm);text-underline-offset:3px} ul.list a.ad-btn{color:#fff;text-decoration:none}
+  .muted{color:var(--ad-ink-2)} .small{font-size:.85rem}
+  .tag{display:inline-block;font-size:.72rem;font-weight:600;padding:.2rem .6rem;border-radius:999px;background:var(--ad-sand);color:var(--ad-ink-2);margin-right:.45rem;vertical-align:1px}
+  .tag.good{background:var(--ad-good-bg);color:var(--ad-good)} .tag.lead{background:#EFE3E6;color:var(--ad-mauve)}
+  .rep{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:baseline} .rep strong{font-weight:600} .rep .ad-btn{margin-left:auto;padding:.45rem .95rem;font-size:.82rem}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:0 0 1rem}
+  .kpi{background:var(--ad-bg);border:1px solid var(--ad-line);border-radius:12px;padding:.8rem .9rem}
+  .kpi .l{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ad-ink-3)}
+  .kpi .v{font-family:var(--ad-serif);font-size:1.7rem;line-height:1.1;margin-top:.2rem} .kpi .s{font-size:.74rem;color:var(--ad-ink-3)}
+  .ov-panel .ad-btn{margin-top:1.1rem}
+  @media (max-width:640px){
+    .ov-hero{padding:calc(var(--abar-h) + 2rem) 1rem 1.5rem}
+    .ov-hero p.lead{font-size:.98rem}
+    .ov-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:1.75rem}
+    .ov-stat{padding:.9rem .95rem;border-radius:14px;gap:.2rem} .ov-stat .lbl{font-size:.6rem;letter-spacing:.12em} .ov-stat b{font-size:1.5rem} .ov-stat span.d{font-size:.76rem;line-height:1.35}
+    .ov{padding:2rem 1rem 3rem} .ov-h2{font-size:1.9rem;margin-bottom:.9rem}
+    .ov-tools{gap:.6rem;margin-bottom:2.25rem}
+    .ov-tool{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:.9rem;row-gap:.15rem;align-items:center;padding:1rem 2.4rem 1rem 1rem}
+    .ov-tool::after{content:"→";position:absolute;right:1rem;top:50%;transform:translateY(-50%);color:var(--ad-ink-2)}
+    .ov-ic{grid-row:span 2;margin:0} .ov-tool strong{font-size:1.3rem} .ov-tool span.t{font-size:.84rem;line-height:1.4} .ov-tool em{display:none}
+    .ov-panel{padding:1.25rem 1.1rem 1.1rem} .ov-panel h2{font-size:1.5rem}
+    .kpis{grid-template-columns:repeat(3,1fr);gap:.4rem} .kpi{padding:.6rem .6rem} .kpi .v{font-size:1.3rem}
+  }
+</style>
 </head>
-<body style="font-family:'Helvetica Neue',Arial,sans-serif;background:#F6F5F2;color:#43352A;padding:2rem;">
-<p><a href="/admin/seo.html" style="color:#43352A;">Open the website dashboard</a></p>
+<body>
+
+<section id="login">
+  <div class="card-center">
+    <h1>Sabra &amp; Co.</h1>
+    <p style="color:var(--ad-ink-3);font-size:.9rem;margin:0 0 1.5rem;">Site admin. Sign in to see how the website is doing.</p>
+    <div style="margin-bottom:1rem;">
+      <label class="lbl" for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password"/>
+    </div>
+    <button id="loginBtn">Sign in</button>
+    <p class="status" id="loginStatus" role="status"></p>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+<header class="abar" data-current="overview"></header>
+<section class="ov-hero">
+  <img src="/images/sage-bedroom-wide.webp" alt="" width="1600" height="1067"/>
+  <div class="ov-in">
+    <div class="ov-top">
+      <div>
+        <p class="ov-eyebrow">Sabra &amp; Co. · site admin</p>
+        <h1 id="hello">Welcome <em>back</em></h1>
+        <p class="lead">Everything for sabraandcompany.com in one place: who is visiting, how the site ranks and what the Monday report said.</p>
+      </div>
+      <span class="ov-live"><span class="dot" id="live-dot"></span><span id="s-live-chip">Checking the live site…</span></span>
+    </div>
+    <div class="ov-stats" aria-label="Site status">
+      <a class="ov-stat" href="https://www.sabraandcompany.com/" target="_blank" rel="noopener"><span class="lbl">Live site</span><b id="s-live">…</b><span class="d" id="s-live-d"></span></a>
+      <a class="ov-stat" href="/admin/visitors.html"><span class="lbl">Visitors this week</span><b id="s-vis">…</b><span class="d" id="s-vis-d"></span></a>
+      <a class="ov-stat" href="/admin/seo.html"><span class="lbl">Site check</span><b id="s-audit">…</b><span class="d" id="s-audit-d"></span></a>
+      <a class="ov-stat" href="/admin/seo.html"><span class="lbl">Pages on Google</span><b id="s-google">…</b><span class="d" id="s-google-d"></span></a>
+    </div>
+  </div>
+</section>
+<main class="ov">
+  <h2 class="ov-h2">Your <em>tools</em></h2>
+  <section class="ov-tools" id="tools"></section>
+
+  <div class="ov-cols">
+    <section class="ov-panel">
+      <h2>Latest visitors</h2>
+      <ul class="list" id="recent"><li class="muted">Loading…</li></ul>
+      <a class="ad-btn" href="/admin/visitors.html">All visitors</a>
+    </section>
+    <section class="ov-panel">
+      <h2>Last Monday report</h2>
+      <div class="kpis" id="kpis"></div>
+      <ul class="list" id="reports"><li class="muted">Loading…</li></ul>
+      <a class="ad-btn" href="/admin/reports.html">All reports</a>
+    </section>
+  </div>
+</main>
+</div>
+
+<script src="/admin/adminbar.js" defer></script>
+<script>
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var esc=function(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var ago=function(iso){ if(!iso) return ''; var s=(Date.now()-new Date(iso).getTime())/1000;
+    if(s<90) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago';
+    var d=Math.round(s/86400); return d===1?'yesterday':d<14?d+' days ago':new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
+  var get=function(u){ return fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); };
+
+  // ---- sign in
+  function showApp(){ $('login').classList.add('hidden'); $('app').classList.remove('hidden'); initApp(); }
+  fetch('/api/admin-login',{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(o){ if(o&&o.ok) showApp(); }).catch(function(){});
+  $('loginBtn').addEventListener('click',function(){
+    var st=$('loginStatus'); st.className='status'; st.textContent='Checking...';
+    fetch('/api/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:$('pw').value})})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+      .then(function(o){ if(o&&o.ok){ st.textContent=''; showApp(); } else { st.className='status err'; st.textContent=(o&&o.error)||'Could not sign in.'; } })
+      .catch(function(){ st.className='status err'; st.textContent='Could not reach the server.'; });
+  });
+  $('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') $('loginBtn').click(); });
+
+  var icon={
+    seo:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+    visitors:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    competitors:'<path d="M6 20V10"/><path d="M12 20V4"/><path d="M18 20v-7"/><path d="M3 20h18"/>',
+    reports:'<path d="M14 3v5h5"/><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M8 13h8M8 17h5"/>',
+    news:'<path d="M4 4h16v16H4z"/><path d="m4 7 8 6 8-6"/>'
+  };
+  var tools=[
+    ['/admin/seo.html','SEO · GEO · AEO','Site scores page by page, Google searches, which pages are indexed, page speed and what to fix next.',icon.seo],
+    ['/admin/visitors.html','Visitors','Who comes to the site, from where and on what: channels, landing pages, cities, devices and inquiries, visit by visit.',icon.visitors],
+    ['/admin/competitors.html','Competitors','How other Colorado Springs designers and the directories rank against us on our searches, checked every Monday.',icon.competitors],
+    ['/admin/reports.html','Weekly reports','Every Monday email, kept here so you can open any week again.',icon.reports],
+    ['/admin/newsletter.html','Newsletter','Write and send an email to the people who signed up on the site.',icon.news]
+  ];
+
+  function initApp(){
+    var h=new Date().getHours(), part=h<12?'morning':h<17?'afternoon':'evening';
+    $('hello').innerHTML='Good '+part+', <em>Sabra</em>';
+    $('tools').innerHTML=tools.map(function(t){ return '<a class="ov-tool" href="'+t[0]+'"><span class="ov-ic" aria-hidden="true"><svg viewBox="0 0 24 24">'+t[3]+'</svg></span><strong>'+esc(t[1])+'</strong><span class="t">'+esc(t[2])+'</span><em>Open</em></a>'; }).join('');
+
+    // live site: the sitemap tells us the site answers and when a page last changed
+    fetch('/sitemap.xml',{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(x){
+      var n=(x.match(/<loc>/g)||[]).length, mods=[]; x.replace(/<lastmod>([^<]+)<\/lastmod>/g,function(_,d){ mods.push(d); }); mods.sort();
+      $('s-live').textContent='Up'; $('live-dot').className='dot ok'; $('s-live-chip').textContent='Live site is up';
+      $('s-live-d').textContent=n+' pages'+(mods.length?', last page change '+ago(mods[mods.length-1]):'')+'.';
+    }).catch(function(){ $('s-live').textContent='Not answering'; $('live-dot').className='dot bad'; $('s-live-chip').textContent='Live site not answering'; $('s-live-d').textContent='Could not load the site just now.'; });
+
+    // visitors: this week against last, and the latest visits
+    get('/api/track?sessions=1&days=14').then(function(d){
+      var rows=d&&d.rows?d.rows.filter(function(s){ return !s.bot; }):null;
+      if(!rows){ $('s-vis').textContent='Unknown'; $('recent').innerHTML='<li class="muted">Could not load visits.</li>'; return; }
+      var wk=Date.now()-7*86400000, cur=rows.filter(function(s){ return new Date(s.started_at)>=wk; }), prev=rows.length-cur.length;
+      var leads=cur.filter(function(s){ return s.lead; }).length;
+      $('s-vis').textContent=String(cur.length);
+      $('s-vis-d').textContent=(prev?(cur.length>=prev?'Up from ':'Down from ')+prev+' last week':'Last week: none recorded')+(leads?', '+leads+(leads===1?' inquiry':' inquiries'):'')+'.';
+      $('recent').innerHTML=cur.length||rows.length?rows.slice(0,6).map(function(s){ var lp=''; try{ lp=new URL(s.landing_url).pathname; }catch(e){ lp=s.landing_url||'/'; }
+        return '<li>'+(s.lead?'<span class="tag lead">Inquiry</span>':'')+esc([s.city,s.region].filter(Boolean).join(', ')||s.country||'Somewhere')+' · '+esc(s.channel||'Direct')+(s.device?' · '+esc(s.device):'')+'<br><span class="muted small">'+esc(ago(s.started_at))+' · landed on <code>'+esc(lp)+'</code> · '+(s.pages||1)+(s.pages===1?' page':' pages')+' · <a href="/admin/session.html?id='+encodeURIComponent(s.id)+'">Details</a></span></li>'; }).join('')
+        :'<li class="muted">No visits recorded yet. They show up here as people open the site.</li>';
+    });
+
+    // site check and Google: from the latest Monday report
+    get('/api/weekly-report?list=1').then(function(d){
+      var list=d&&d.reports?d.reports:[], r=list[0], s=r&&r.summary||null;
+      if(!s){ $('s-audit').textContent='No report yet'; $('s-audit-d').textContent='The dashboard checks the site live any time.'; $('s-google').textContent='Not checked yet'; $('s-google-d').textContent='The first Monday report will say.'; $('reports').innerHTML='<li class="muted">No reports yet. The first one arrives Monday morning.</li>'; return; }
+      var sc=s.scores||{}, when=r.sent_at||s.at;
+      $('s-audit').textContent=s.issues?s.issues+(s.issues===1?' thing to fix':' things to fix'):'No problems';
+      $('s-audit-d').textContent='SEO '+(sc.seo!=null?sc.seo:'–')+' · AEO '+(sc.aeo!=null?sc.aeo:'–')+' · GEO '+(sc.geo!=null?sc.geo:'–')+', as of '+ago(s.at||when)+'.';
+      if(s.indexed!=null&&s.pagesTotal){ $('s-google').textContent=s.indexed+' of '+s.pagesTotal; $('s-google-d').textContent=(s.pagesTotal-s.indexed?(s.pagesTotal-s.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Details in the SEO dashboard.'; }
+      else { $('s-google').textContent='Not checked'; $('s-google-d').textContent='Connect Google on the dashboard to see this.'; }
+      var sp=s.speed||{};
+      $('kpis').innerHTML=[['Visitors',s.visitors,s.visitorsPrev!=null?'was '+s.visitorsPrev:''],['Google clicks',s.clicks,s.impressions!=null?s.impressions+' impressions':''],['Mobile speed',sp.mobile,sp.desktop!=null?'desktop '+sp.desktop:'']].map(function(k){ return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+(k[1]!=null?esc(k[1]):'–')+'</div><div class="s">'+esc(k[2])+'</div></div>'; }).join('');
+      $('reports').innerHTML=list.slice(0,3).map(function(x){ return '<li><div class="rep"><strong>'+esc(x.week||'Report')+'</strong><span class="muted small">sent '+esc(ago(x.sent_at))+'</span><a class="ad-btn" href="/api/weekly-report?view='+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">Open</a></div></li>'; }).join('');
+    });
+  }
+})();
+</script>
 </body>
 </html>

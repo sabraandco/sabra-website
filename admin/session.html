@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow"/>
 <title>Website Dashboard | Sabra &amp; Co.</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/admin/admin.css"/>
 <style>
   /* Sabra & Co. workspace look, matched to the CRM: light surfaces, warm brown
      chrome instead of black, Instrument Sans for reading, Cormorant for titles. */
@@ -232,8 +233,8 @@
 <!-- LOGIN -->
 <section id="login">
   <div class="card-center">
-    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">SEO Dashboard</h1>
-    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Sabra &amp; Co.</p>
+    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">Sabra &amp; Co.</h1>
+    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Site admin</p>
     <div style="margin-bottom:1.1rem;">
       <label class="lbl" for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password"/>
@@ -245,21 +246,14 @@
 
 <!-- APP -->
 <div id="app" class="hidden">
-<header class="bar">
-  <span class="brand">SABRA &amp; CO.</span>
-  <nav>
-    <a href="/admin/seo.html">Dashboard</a>
-    <a href="/admin/visitors.html" class="active">Visitors</a>
-    <a href="/admin/competitors.html">Competitors</a>
-    <a href="/admin/reports.html">Reports</a>
-    <a href="/admin/newsletter.html">Newsletter</a>
-    <a class="site-link" href="https://www.sabraandcompany.com/" target="_blank" rel="noopener">View site &#8599;</a>
-  </nav>
-</header>
-<main>
-  <p style="margin:0 0 .6rem"><a href="/admin/visitors.html" style="color:var(--taupe);text-decoration:none;font-size:.9rem">&larr; Visitors</a></p>
+<header class="abar" data-current="visitors"></header>
+<header class="ad-band">
+  <a class="ad-back" href="/admin/visitors.html">&larr; All visitors</a>
+  <p class="ad-eyebrow">Sabra &amp; Co. · Visitors</p>
   <h1 id="h1" style="margin-bottom:.2rem">Session</h1>
   <p class="sub" id="subline"></p>
+</header>
+<main>
   <style>
     .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1rem}.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
     @media (max-width:1000px){.g4{grid-template-columns:1fr 1fr}}@media (max-width:640px){.g4,.g2{grid-template-columns:1fr}}
@@ -356,5 +350,6 @@
   }
 })();
 </script>
+<script src="/admin/adminbar.js" defer></script>
 </body>
 </html>

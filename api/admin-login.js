@@ -35,6 +35,11 @@ module.exports = async function handler(req, res) {
   // Returns { ok: true } if the sc_admin cookie is still valid, { ok: false } otherwise.
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
+    // GET ?logout=1 — the Log out button: clear the cookie and go back to the sign in screen.
+    if (req.query && req.query.logout) {
+      res.setHeader('Set-Cookie', 'sc_admin=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict');
+      res.statusCode = 302; res.setHeader('Location', '/admin/'); return res.end();
+    }
     const secret = process.env.ADMIN_SECRET;
     if (!secret) return res.status(200).json({ ok: false });
     return res.status(200).json({ ok: verifySession(req, secret) });
