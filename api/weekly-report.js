@@ -270,6 +270,18 @@ async function gather(log) {
   return out;
 }
 
+function archiveSummary(d) {
+  const snap = snapshotOf(d);
+  const A = d.analytics && !d.analytics.error ? d.analytics : null;
+  const S = d.search && !d.search.error ? d.search : null;
+  return Object.assign(snap, {
+    visitors: A ? A.cur.visitors : null, visitorsPrev: A ? A.prev.visitors : null,
+    inquiries: A ? A.cur.inquiries : null,
+    clicks: S ? S.cur.clicks : null, impressions: S ? S.cur.impressions : null, position: S ? S.cur.position : null,
+    pagesTotal: S ? S.inspect.length : null,
+  });
+}
+
 function snapshotOf(d) {
   const s = (d.audit && d.audit.summary) || {};
   const ins = (d.search && d.search.inspect) || [];
@@ -492,7 +504,21 @@ module.exports = async function handler(req, res) {
 
   const preview = admin && req.query.preview === '1';
   const sendNow = admin && req.method === 'POST' && req.query.send === '1';
-  if (!cron && !preview && !sendNow) return res.status(400).json({ ok: false, error: 'Use ?preview=1 or POST ?send=1.' });
+
+  // archive: list past reports, or open one
+  if (admin && req.query.list === '1') {
+    try { return res.status(200).json({ ok: true, reports: await store.listReports() }); }
+    catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+  if (admin && req.query.view) {
+    try {
+      const html = await store.getReport(req.query.view);
+      if (!html) return res.status(404).send('Report not found.');
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(html);
+    } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
+  }
+  if (!cron && !preview && !sendNow) return res.status(400).json({ ok: false, error: 'Use ?preview=1, POST ?send=1, ?list=1 or ?view=<id>.' });
 
   try {
     if (cron) {
@@ -514,6 +540,7 @@ module.exports = async function handler(req, res) {
     }
     const id = await sendEmail(html);
     await safe(() => store.put('weekly_last', snapshotOf(data)));
+    await safe(() => store.addReport(data.week, archiveSummary(data), html));
     if (cron) await safe(() => store.put('weekly_sent', { at: new Date().toISOString(), id }));
     return res.status(200).json({ ok: true, id, googleConnected: !data.googleError });
   } catch (e) {

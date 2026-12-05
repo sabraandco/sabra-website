@@ -50,6 +50,8 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   Google connection, which the dashboard saves server-side whenever it loads while connected.
 - Server-side storage for it (encrypted Google token, last week's numbers) lives in the Supabase project
   "Sabra & Co CRM", tables `site_store` and `site_store_auth`, reached only through `lib/site-store.js`.
+- Every sent report is archived (table `site_reports`) and listed at `/admin/reports.html`, which reads
+  `api/weekly-report.js?list=1` and opens one with `?view=<id>`. Both need the admin login.
 - `package.json` exists only for `linkedom`, which the report uses to parse pages. No build step.
 
 ## Limits
