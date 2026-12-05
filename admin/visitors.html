@@ -258,7 +258,7 @@
 </header>
 <main>
   <h1>Visitors</h1>
-  <p class="sub">Every visit to sabraandcompany.com, from Google Analytics. Times are Mountain.</p>
+  <p class="sub">Every visit to sabraandcompany.com, recorded by the site itself from December 4, 2026. Click a visit for the full detail.</p>
   <style>
     .vf{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin-bottom:1rem}
     .vf input[type=search],.vf select{font:inherit;font-size:.9rem;padding:.5rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:38px}
@@ -371,13 +371,13 @@
   function filtered(){
     var q=$('q').value.trim().toLowerCase(), ch=$('chan').value, dv=$('dev').value;
     return ALL.filter(function(r){
-      if(!$('intl').checked&&r.country!=='United States') return false;
+      if(!$('intl').checked&&r.country&&r.country!=='US'&&r.country!=='United States') return false;
       if(ch&&r.channel!==ch) return false;
       if(dv&&r.device!==dv.toLowerCase()) return false;
       if($('leads').checked&&!r.lead) return false;
       if($('eng').checked&&!r.engaged) return false;
       if($('rep').checked&&!r.returning) return false;
-      if(q&&[r.landing,r.campaign,r.source,r.city,r.region,r.channel].join(' ').toLowerCase().indexOf(q)<0) return false;
+      if(q&&[r.landing,r.campaign,r.keyword,r.source,r.city,r.region,r.channel,r.ip,r.lead_name,r.lead_email].join(' ').toLowerCase().indexOf(q)<0) return false;
       return true;
     });
   }
@@ -412,28 +412,30 @@
     // sessions table
     var sorted=rows.slice().sort(function(a,b){ var k=SORT.k, x=k==='score'?score(a):a[k], y=k==='score'?score(b):b[k]; if(x<y) return -SORT.d; if(x>y) return SORT.d; return 0; });
     $('count').textContent='('+n+')';
-    var cols=[['started','Started','t'],['channel','Channel','chn'],['source','Source',''],['campaign','Campaign',''],['landing','Landing page','landing'],['pages','Pages','n'],['active','Active','n'],['returning','Visit','n'],['device','Device','n'],['city','Location','loc'],['lead','Lead','n'],['score','Score','n']];
+    var cols=[['started','Started','t'],['channel','Channel','chn'],['source','Source',''],['campaign','Campaign / keyword',''],['landing','Landing page','landing'],['pages','Pages','n'],['active','Active','n'],['returning','Visit','n'],['device','Device','n'],['city','Location','loc'],['ip','IP','n'],['lead','Lead','n'],['score','Score','n']];
     var th=cols.map(function(c){ return '<th data-k="'+c[0]+'" class="'+(SORT.k===c[0]?'on':'')+'"'+(c[2]==='n'?' style="text-align:right"':'')+'>'+c[1]+(SORT.k===c[0]?(SORT.d<0?' \u2193':' \u2191'):'')+'</th>'; }).join('');
     var tr=sorted.slice(0,SHOW).map(function(r){ var sc=score(r);
-      return '<tr><td class="t">'+when(r.started)+(r.sessions>1?' <span style="color:var(--taupe)">\u00d7'+r.sessions+'</span>':'')+'</td>'
+      return '<tr data-id="'+H(r.id)+'" style="cursor:pointer"><td class="t">'+when(r.started)+'</td>'
         +'<td class="chn"><span class="ch '+chCls(r.channel)+'">'+H(r.channel)+'</span></td>'
-        +'<td>'+H(r.source)+'</td><td>'+(r.campaign?H(r.campaign):'<span style="color:var(--taupe)">\u2014</span>')+'</td>'
+        +'<td>'+H(r.source)+'</td><td>'+(r.campaign||r.keyword?H([r.campaign,r.keyword].filter(Boolean).join(' / ')):'<span style="color:var(--taupe)">\u2014</span>')+'</td>'
         +'<td class="landing"><code>'+H(r.landing.length>42?r.landing.slice(0,40)+'\u2026':r.landing)+'</code></td>'
         +'<td class="n" data-l="Pages">'+r.pages+'</td><td class="n" data-l="Active">'+fmtT(r.active)+'</td>'
         +'<td class="n" data-l="Visit">'+(r.returning?'Returning':'First')+'</td><td class="n" data-l="Device">'+H(r.device.charAt(0).toUpperCase()+r.device.slice(1))+'</td>'
-        +'<td class="loc">'+H([r.city,r.region].filter(Boolean).join(', ')||r.country)+'</td>'
-        +'<td class="n" data-l="Lead">'+(r.lead?'<span class="ch e">Inquiry</span>':'<span style="color:var(--taupe)">\u2014</span>')+'</td>'
+        +'<td class="loc">'+H([r.city,r.region].filter(Boolean).join(', ')||r.country)+'</td><td class="n" data-l="IP"><span style="font-family:ui-monospace,Menlo,monospace;font-size:.78rem">'+H(r.ip)+'</span></td>'
+        +'<td class="n" data-l="Lead">'+(r.lead?'<span class="ch e">'+H(r.lead_name||'Inquiry')+'</span>':'<span style="color:var(--taupe)">\u2014</span>')+'</td>'
         +'<td class="n" data-l="Score"><span class="sc '+(sc>=30?'hi':sc>=15?'md':'')+'">'+sc+'</span></td></tr>'; }).join('');
     $('sess').innerHTML=rows.length?'<table class="v"><thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody></table>':'<p class="empty">No sessions match these filters.</p>';
     $('more').innerHTML=sorted.length>SHOW?'<button class="btn ghost sm" id="moreBtn">Show '+Math.min(50,sorted.length-SHOW)+' more</button>':'';
     var mb=$('moreBtn'); if(mb) mb.addEventListener('click',function(){ SHOW+=50; render(); });
+    Array.prototype.forEach.call($('sess').querySelectorAll('tr[data-id]'),function(tr){ tr.addEventListener('click',function(){ location.href='/admin/session.html?id='+encodeURIComponent(tr.getAttribute('data-id')); }); });
     Array.prototype.forEach.call($('sess').querySelectorAll('th'),function(t){ t.addEventListener('click',function(){ var k=t.getAttribute('data-k'); if(SORT.k===k) SORT.d=-SORT.d; else { SORT.k=k; SORT.d=k==='started'||k==='score'||k==='pages'||k==='active'?-1:1; } render(); }); });
   }
   function load(){
     $('sess').innerHTML='<p class="empty">Loading from Google Analytics\u2026</p>'; $('tiles').innerHTML='';
-    fetch('/api/analytics?visitors=1&days='+$('days').value,{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
+    fetch('/api/track?sessions=1&days='+$('days').value,{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
       if(!d||!d.ok){ $('sess').innerHTML='<p class="empty">'+H((d&&d.error)||'Could not load.')+' If Google is not connected, open the Dashboard and click Connect Google.</p>'; return; }
-      ALL=d.rows; SHOW=50;
+      ALL=d.rows.map(function(s){ var lp=''; try{ lp=new URL(s.landing_url).pathname; }catch(e){ lp=s.landing_url||''; } var u=s.utm||{};
+        return {id:s.id,started:s.started_at,channel:s.channel||'Direct',source:s.source||'',campaign:u.utm_campaign||'',keyword:u.utm_term||u.keyword||'',landing:lp,device:s.device||'',city:s.city||'',region:s.region||'',country:s.country||'',ip:s.ip||'',returning:s.visit_n>1,visit_n:s.visit_n,sessions:1,pages:s.pages||0,active:s.active_s||0,engaged:(s.active_s||0)>=10||(s.pages||0)>1,lead:!!s.lead,lead_name:s.lead_name||'',lead_email:s.lead_email||''}; }); SHOW=50;
       var chans={}; ALL.forEach(function(r){ chans[r.channel]=1; });
       var sel=$('chan'), cur=sel.value; sel.innerHTML='<option value="">All channels</option>'+Object.keys(chans).sort().map(function(c){ return '<option'+(c===cur?' selected':'')+'>'+H(c)+'</option>'; }).join('');
       render();
