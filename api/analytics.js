@@ -58,6 +58,49 @@ module.exports = async function handler(req, res) {
 
   if (setCookies && setCookies.length) res.setHeader('Set-Cookie', setCookies);
 
+  // ?visitors=1&days=28 — session level rows for /admin/visitors.html
+  if (req.query.visitors === '1') {
+    res.setHeader('Cache-Control', 'no-store');
+    const days = Math.min(90, Math.max(1, parseInt(req.query.days, 10) || 28));
+    const range = { startDate: `${days}daysAgo`, endDate: 'today' };
+    const dims = ['dateHourMinute', 'sessionDefaultChannelGroup', 'sessionSource', 'sessionCampaignName', 'landingPagePlusQueryString', 'deviceCategory', 'city', 'region', 'country', 'newVsReturning'];
+    const mets = ['sessions', 'screenPageViews', 'userEngagementDuration', 'engagedSessions'];
+    try {
+      // sessions that reached the thank-you page count as leads (same rule as the weekly report)
+      const leadsP = ga4(token, propertyId, {
+        dateRanges: [range], dimensions: [{ name: 'dateHourMinute' }, { name: 'landingPagePlusQueryString' }], metrics: [{ name: 'sessions' }],
+        dimensionFilter: { filter: { fieldName: 'pagePath', stringFilter: { matchType: 'BEGINS_WITH', value: '/thank-you' } } }, limit: 2000,
+      });
+      const j = await ga4(token, propertyId, {
+        dateRanges: [range],
+        dimensions: dims.map(n => ({ name: n })),
+        metrics: mets.map(n => ({ name: n })),
+        orderBys: [{ dimension: { dimensionName: 'dateHourMinute' }, desc: true }],
+        limit: 2000,
+      });
+      if (j.error) return res.status(400).json({ ok: false, error: j.error.message });
+      const rows = (j.rows || []).map(r => {
+        const d = r.dimensionValues.map(v => v.value), m = r.metricValues.map(v => Number(v.value));
+        const t = d[0]; // YYYYMMDDHHmm in the property time zone
+        return {
+          started: `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}T${t.slice(8,10)}:${t.slice(10,12)}:00`,
+          channel: d[1], source: d[2], campaign: d[3] === '(not set)' ? '' : d[3],
+          landing: d[4].replace(/^\/index\.html$/, '/'), device: d[5], city: d[6] === '(not set)' ? '' : d[6], region: d[7] === '(not set)' ? '' : d[7], country: d[8],
+          returning: d[9] === 'returning',
+          sessions: m[0], pages: m[1], active: m[0] ? Math.round(m[2] / m[0]) : 0, engaged: m[3] > 0, lead: false,
+        };
+      });
+      const lj = await leadsP; const leadKeys = new Set((lj.rows || []).map(r => r.dimensionValues[0].value + '|' + r.dimensionValues[1].value.replace(/^\/index\.html$/, '/')));
+      rows.forEach(r => { const t = r.started.replace(/[-T:]/g, '').slice(0, 12); if (leadKeys.has(t + '|' + r.landing)) r.lead = true; });
+      // AI assistants are not a GA channel; label them by source
+      const AI = /chatgpt|openai|perplexity|claude|anthropic|gemini|bard|copilot|bing\.com\/chat|you\.com|phind/i;
+      rows.forEach(r => { if (AI.test(r.source)) r.channel = 'AI Assistants'; });
+      return res.status(200).json({ ok: true, days, rows });
+    } catch (e) {
+      return res.status(500).json({ ok: false, error: e.message });
+    }
+  }
+
   const range28 = { startDate: '28daysAgo', endDate: 'today' };
 
   // Wrap each call so one failure doesn't kill the whole response
