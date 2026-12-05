@@ -330,6 +330,7 @@
       <button class="btn ghost sm" id="measure3Btn2" >Measure the 3 oldest</button>
       <span id="bulkStatus2" style="font-size:.8rem;color:var(--taupe);"></span>
     </div>
+    <div id="googleIndexSummary" class="card" style="margin-bottom:1rem;padding:1rem 1.2rem;font-size:.9rem;line-height:1.6;color:var(--taupe);">Asking Google which pages are indexed&hellip;</div>
     <div style="background:#FAF9F7;border:1px solid var(--line);">
       <div class="tbl-wrap">
       <table id="pagesTable">
@@ -716,8 +717,10 @@
 
   function setAuditStatus(t){ var el=$('auditStatus'); if(el) el.textContent=t; }
 
+  var gIndexLoaded=false;
   function renderAudit(){
     renderOverview(); buildPagesTable(); buildRecs(); renderRecs(recFilter);
+    if(!gIndexLoaded&&PAGES.length){ gIndexLoaded=true; loadGoogleIndex(); }
     setAuditStatus('Checked '+PAGES.length+' pages from your live site '+relativeTime(AUDIT.ts)+'.');
     // the admin Overview shows this as "Site check" until the next Monday report
     if(PAGES.length){ var n=PAGES.length, avg=function(k){ return Math.round(PAGES.reduce(function(a,p){ return a+p[k]; },0)/n); };
@@ -792,6 +795,32 @@
       p.seo=s.length?Math.round(100*s.filter(function(c){ return c[1]===1; }).length/s.length):100;
     });
   }
+  // Google's own index status per page (from /api/search-console?indexed=1, checked once a day)
+  var GINDEX=null;
+  function norm(u){ return String(u||'').replace(/^https?:\/\/(www\.)?/,'').replace(/\/index\.html$/,'/').replace(/\/$/,''); }
+  function indexCell(p){
+    if(!GINDEX){ return '<span class="'+(p.indexLabel==='In sitemap'?'index-ok':'index-warn')+'">'+(p.indexLabel||'')+'</span>'; }
+    var g=GINDEX[norm(p.url)];
+    if(!g) return '<span class="index-na">'+(p.indexLabel||'Not in sitemap')+'</span>';
+    if(g.verdict==='PASS') return '<span class="index-ok">&#10003; On Google</span>';
+    return '<span class="index-warn">Not indexed</span><br><span style="font-size:.76rem;color:var(--taupe);">'+(g.state||'').replace(/\s+-\s+/g,', ')+'</span>';
+  }
+  function loadGoogleIndex(){
+    var box=$('googleIndexSummary'); if(!box) return;
+    fetch('/api/search-console?indexed=1',{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
+      if(!d||!d.ok){ box.innerHTML='Google index status needs the Google connection. <a href="#setup">Connect Google</a> on the Setup tab.'; return; }
+      GINDEX={}; var notIdx=[];
+      (d.notIndexed||[]).forEach(function(x){ notIdx.push(x); });
+      // every sitemap URL that is not in notIndexed is indexed
+      PAGES.forEach(function(p){ GINDEX[norm(p.url)]={verdict:'PASS'}; });
+      notIdx.forEach(function(x){ GINDEX[norm(x.url)]={verdict:x.verdict||'',state:x.state||''}; });
+      var names=notIdx.map(function(x){ var pg=PAGES.filter(function(p){ return norm(p.url)===norm(x.url); })[0]; return '<strong>'+(pg?pg.name:x.url.replace(/^https?:\/\/[^/]+\//,'/'))+'</strong> <span style="color:var(--taupe)">('+(x.state||'unknown').replace(/\s+-\s+/g,', ')+')</span>'; });
+      box.innerHTML='<strong style="color:var(--ink)">Google has '+d.indexed+' of '+d.total+' pages.</strong> Checked '+relativeTime(new Date(d.checkedAt).getTime())+'.'
+        +(notIdx.length?'<br>Not indexed yet: '+names.join(' &middot; ')+'.<br><span style="font-size:.84rem">Click a page below and press <em>Request indexing</em>; new pages usually take one to three weeks after that.</span>':'<br>Every page in the sitemap is on Google.');
+      document.querySelectorAll('#pagesTbody tr.pg-row').forEach(function(tr){ var p=PAGES[tr.dataset.idx]; if(p){ var c=tr.querySelector('.index-cell'); if(c) c.innerHTML=indexCell(p); } });
+    }).catch(function(){ box.textContent='Could not reach Google just now.'; });
+  }
+
   function buildPagesTable(){
     refreshSpeedChecks(); if(PAGES.length) renderOverview();
     var tbody=$('pagesTbody'); tbody.innerHTML='';
@@ -827,7 +856,7 @@
         '<td>'+spd+'</td>'+
         '<td>'+clicks+'</td>'+
         '<td>'+impr+'</td>'+
-        '<td class="index-cell"><span class="'+(p.indexLabel==='In sitemap'?'index-ok':'index-warn')+'">'+(p.indexLabel||'')+'</span></td>'+
+        '<td class="index-cell">'+indexCell(p)+'</td>'+
         '<td style="color:var(--charcoal);">'+p.words.toLocaleString()+'</td>';
       tbody.appendChild(tr);
 
@@ -905,9 +934,10 @@
     });
     // restore last active tab on load
     try{
-      var saved=localStorage.getItem('sc_active_tab');
+      var saved=(location.hash||'').replace('#','')||localStorage.getItem('sc_active_tab');
       if(saved && document.querySelector('.tab-bar button[data-tab="'+saved+'"]')){ activateTab(saved); }
     }catch(e){}
+    window.addEventListener('hashchange',function(){ var h=(location.hash||'').replace('#',''); if(h&&document.querySelector('.tab-bar button[data-tab="'+h+'"]')) activateTab(h); });
   }
 
   // ---------------------------------------------------------------- api key
