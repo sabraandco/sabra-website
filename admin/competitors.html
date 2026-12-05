@@ -368,7 +368,7 @@
   }
   function initApp(){
     load();
-    $('refreshBtn').addEventListener('click',function(){ var b=$('refreshBtn'); b.disabled=true; b.textContent='Checking 13 sites\u2026';
+    $('refreshBtn').addEventListener('click',function(){ var b=$('refreshBtn'); b.disabled=true; b.textContent='Checking '+(SNAPS[0]&&SNAPS[0].data.competitors.length||18)+' sites\u2026';
       fetch('/api/weekly-report?competitors=refresh',{method:'POST',credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
         if(d&&d.ok){ SNAPS=d.snapshots; render(); } else { $('serpNote').textContent='Snapshot failed: '+((d&&d.error)||'unknown error'); }
       }).catch(function(){ $('serpNote').textContent='The snapshot took too long. Try again in a minute.'; }).then(function(){ b.disabled=false; b.textContent='Take a snapshot now'; }); });
