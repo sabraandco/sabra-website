@@ -243,7 +243,8 @@ async function competitorSnapshot() {
     }
   } catch (e) { /* snapshot still runs with no queries */ }
   if (!queries.length) queries = ['interior designer colorado springs', 'colorado springs interior design', 'interior decorator colorado springs', 'virtual interior design', 'how to warm up a gray living room'].map(q => ({ query: q, impressions: null, position: null }));
-  return Competitors.takeSnapshot({ ourQueries: queries });
+  const serpKey = await safe(async () => ((await store.get('serp_key')) || {}).key || '', '');
+  return Competitors.takeSnapshot({ ourQueries: queries, serpKey: typeof serpKey === 'string' ? serpKey : '' });
 }
 
 // ------------------------------------------------------------------ gather everything
@@ -528,11 +529,17 @@ module.exports = async function handler(req, res) {
   if (admin && req.query.competitors) {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      if (req.query.competitors === 'refresh' && req.method === 'POST') {
+      if (req.query.competitors === 'key' && req.method === 'POST') {
+        const key = String(req.headers['x-serp-key'] || '').trim();
+        if (!/^[A-Za-z0-9_\-]{20,100}$/.test(key)) return res.status(400).json({ ok: false, error: 'That does not look like a SerpApi key. Copy the "Your Private API Key" value from serpapi.com.' });
+        await store.put('serp_key', { key, savedAt: new Date().toISOString() });
+      }
+      if ((req.query.competitors === 'refresh' || req.query.competitors === 'key') && req.method === 'POST') {
         const snap = await competitorSnapshot();
         await store.addCompetitorSnapshot(snap);
       }
-      return res.status(200).json({ ok: true, snapshots: await store.listCompetitorSnapshots(12), competitors: Competitors.COMPETITORS });
+      const saved = await safe(() => store.get('serp_key'), {});
+      return res.status(200).json({ ok: true, serpKey: !!(saved && saved.key), snapshots: await store.listCompetitorSnapshots(12), competitors: Competitors.COMPETITORS });
     } catch (e) { return res.status(500).json({ ok: false, error: e.message }); }
   }
 

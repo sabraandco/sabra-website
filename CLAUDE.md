@@ -63,8 +63,10 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   describes this; keep it in step if tracking changes. `api/analytics.js?visitors=1` (GA4 rows) still exists.
 - `/admin/competitors.html` reads `api/weekly-report.js?competitors=1` (POST `?competitors=refresh` takes a
   snapshot now). The competitor list and checks live in `lib/competitors.js`; snapshots go in Supabase table
-  `site_competitors`, one per Monday run. The ranking check uses DuckDuckGo HTML results for our top Search
-  Console queries; if that returns nothing the page says so rather than showing zeros.
+  `site_competitors`, one per Monday run. The ranking check looks up our top 10 Search Console queries through
+  SerpApi (Google results for Colorado Springs, free plan 250 searches a month) using the key Sabra pastes on the
+  Competitors page (POST `?competitors=key`, stored as site_store `serp_key`). Without a key it falls back to Bing
+  and DuckDuckGo HTML, which block Vercel's servers; if every lookup is empty the page says so rather than showing zeros.
 - `package.json` exists only for `linkedom`, which the report uses to parse pages. No build step.
 
 ## Limits
