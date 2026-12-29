@@ -97,7 +97,7 @@
 .gl-toggle { background:none; border:0; font:inherit; color:var(--sd-muted); cursor:pointer; padding:0 2px; }
 .gl-name { background:none; border:0; padding:0; font:inherit; font-weight:600; color:var(--sd-ink); cursor:pointer; text-align:left; }
 .gl-name:hover { color:var(--sd-green); }
-.gl-domain { display:block; font-size:12.5px; color:var(--sd-muted); }
+.gl-domain { display:block; overflow-wrap:anywhere; font-size:12.5px; color:var(--sd-muted); }
 .gl-status { display:inline-block; margin-top:4px; font-size:11px; font-weight:700; background:var(--sd-wash); border:1px solid var(--sd-border); border-radius:999px; padding:1px 8px; color:var(--sd-mid); }
 .gl-row.is-open td { background:var(--sd-wash); border-bottom-color:transparent; }
 .gl-note { color:var(--sd-muted); font-size:12.5px; max-width:200px; }
