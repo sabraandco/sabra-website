@@ -12,7 +12,7 @@
   charts, suggestions and data shapes. Data comes from:
     /api/search-console?dash=1   Search Console (lib/seo-dash.js)        /api/analytics?dash=1   GA4 (lib/seo-dash.js)
     /api/search-console?keywords=1  watched keywords (site_store)        /api/search-console?indexed=1  Google indexing, saved daily
-    /api/weekly-report?competitors=1  the competitor check               /api/track?sessions=1   our own visit tracking
+    /api/track?sessions=1   our own visit tracking
     the live site itself (sitemap.xml, every page), checked in the browser with /admin/audit-core.js
 -->
 <style>
@@ -697,39 +697,9 @@
   const DIRECTORY = /houzz|yelp|thumbtack|angi|homeadvisor|porch|bark|nextdoor|bbb|designer|directory|mapquest|facebook|instagram|pinterest|linkedin/i;
   function buildExtra() {
     const comp = [], vis = [];
-    const snap = state.comp?.snapshots?.[0]?.data, a = state.ga, au = state.audit, g = state.gsc, v = state.vis;
+    const a = state.ga, au = state.audit, g = state.gsc, v = state.vis;
     const q = (s) => `“${esc(s)}”`;
-    // 1. The competitor check (Competitors page): who shows above you on your own top searches
-    if (snap && snap.serpOk && Array.isArray(snap.queries) && snap.queries.length) {
-      const us = snap.us || 'sabraandcompany.com';
-      const tracked = Object.fromEntries((snap.competitors || []).map((c) => [c.domain, c]));
-      const nm = (h) => esc(tracked[h]?.name || h);
-      const already = new Set((g?.opportunities?.strikingDistance || []).slice(0, 4).map((r) => r.query));
-      const pageFor = (query) => g?.terms?.find((t) => t.query === query)?.page || null;
-      const usable = snap.queries.filter((s) => s.top?.length && !already.has(s.query) && !R_PLACES.some((p) => s.query.toLowerCase().includes(p)));
-      const rows = usable.map((s) => { const i = s.top.indexOf(us); return { ...s, rank: i > -1 ? i + 1 : null, ahead: (i > -1 ? s.top.slice(0, i) : s.top.slice(0, 3)).filter((h) => h !== us) }; });
-      const target = (s) => { const page = pageFor(s.query), best = bestPage(s.query); if (best && best.url !== page && (!page || slugHits(s.query, page) === 0)) return { kind: 'other', page: best.url, shown: page }; return page ? { kind: 'same', page } : (best ? { kind: 'other', page: best.url, shown: null } : { kind: 'none' }); };
-      const howTo = (t) => t.kind === 'other'
-        ? ` ${t.shown ? `Google shows ${esc(t.shown)} for it, but ` : ''}${esc(t.page)} is the page about this. Use the phrase in its title and first paragraph, and link to it from ${t.shown ? esc(t.shown) : 'the homepage'} with those words.`
-        : ` Google shows ${esc(t.page)} for it. Make that page the clearest answer to this exact search: use the phrase in the title and the first paragraph, add a short section and an FAQ for it, and link to the page from two or three related pages.`;
-      // On page 1 but under the top three: the cheapest wins, because most clicks go to the first three results
-      rows.filter((s) => s.rank >= 4 && s.rank <= 10).sort((x, y) => (y.impressions || 0) - (x.impressions || 0)).slice(0, 3).forEach((s) => { const t = target(s); if (t.kind === 'none') return;
-        comp.push({ title: `Move up for ${q(s.query)} (now #${s.rank})`, path: t.page, why: `${s.impressions ? `${fmt(s.impressions)} impressions in Search Console, and ` : ''}the first three results get most of the clicks.${s.ahead.length ? ` Ahead of you: ${listOf(s.ahead.slice(0, 3).map(nm))}.` : ''}${howTo(t)}` }); });
-      // Not in the first ten results while others are
-      rows.filter((s) => !s.rank).sort((x, y) => (y.impressions || 0) - (x.impressions || 0)).slice(0, 3).forEach((s) => { const t = target(s);
-        if (t.kind === 'none') comp.push({ title: `Write a page for ${q(s.query)}`, why: `No page on the site is about it yet, and page 1 starts with ${listOf(s.ahead.slice(0, 3).map(nm))}. A page or Journal post that answers this search directly, with the phrase in its title, gives Google something to rank.` });
-        else comp.push({ title: `Get ${q(s.query)} onto page 1`, path: t.page, why: `${s.ourPosition ? `You are at about #${Math.round(s.ourPosition)} in Search Console. ` : ''}Page 1 starts with ${listOf(s.ahead.slice(0, 3).map(nm))}.${howTo(t)}` }); });
-      // Directories that hold the top spots: you cannot outrank them, but you can be the best listing inside them
-      const dirs = (snap.competitors || []).filter((x) => (/director/i.test(x.type || '') || DIRECTORY.test(x.domain)) && x.serp?.top3 > 0);
-      if (dirs.length) comp.push({ title: `${listOf(dirs.map((x) => esc(x.name || x.domain)))} ${dirs.length === 1 ? 'takes' : 'take'} top spots on your searches`, href: '/admin/listings.html',
-        why: `Google puts ${dirs.length === 1 ? 'this directory' : 'these directories'} in the top three for ${fmt(Math.max(...dirs.map((x) => x.serp.top3)))} of your top searches. A designer's own site rarely wins those places, so be the strongest listing inside ${dirs.length === 1 ? 'it' : 'them'}: fill in every field, add project photos, keep the name, phone and service area exactly as on the website, and reply to reviews.` });
-      // Sites that keep showing up but are not tracked
-      const seen = {}; snap.queries.forEach((s) => new Set(s.top || []).forEach((h) => { if (h !== us && !tracked[h] && !DIRECTORY.test(h) && !/google|wikipedia|reddit|youtube|forbes|architecturaldigest|elledecor|housebeautiful|bhg|hgtv|apartmenttherapy|wayfair|amazon/.test(h)) seen[h] = (seen[h] || 0) + 1; }));
-      const unlisted = Object.entries(seen).filter(([, n]) => n >= 3).sort((x, y) => y[1] - x[1]).slice(0, 4);
-      if (unlisted.length) comp.push({ title: `${unlisted.length} ${unlisted.length === 1 ? 'site ranks' : 'sites rank'} for your searches but ${unlisted.length === 1 ? 'is' : 'are'} not on the competitor list`, href: '/admin/competitors.html',
-        why: `${unlisted.map(([h, n]) => `${esc(h)} (in the first results for ${n} of your searches)`).join(' · ')}. Ask Claude to add the ones that are real rivals to the competitor check, so they are measured each week.` });
-    } else if (snap && !snap.serpOk) comp.push({ title: 'Turn on the ranking check', href: '/admin/competitors.html', why: 'The competitor check could not see who ranks above you, so it cannot suggest which searches to win. Add the search key on the Competitors page and these suggestions fill in.' });
-    // 2. Visitors (the site's own visit tracking): which pages bring inquiries
+    // Visitors (the site's own visit tracking): which pages bring inquiries
     if (v?.rows?.length) {
       const rows = v.rows.filter((r) => !r.bot);
       const path = (u) => { try { const p = new URL(u).pathname; return p === '/index.html' ? '/' : p; } catch { return u || ''; } };
@@ -1036,12 +1006,12 @@
     renderKpis(); renderPages(); renderRecos(); showAuditWhen();
     const auditP = runAudit().then(() => { renderKpis(); renderPages(); renderCharts(); });
     const psk = store('sc_ps_key');
-    const [status, gsc, ga, comp, vis] = await Promise.all([
+    const [status, gsc, ga, vis] = await Promise.all([
       getJSON('/api/analytics?status=1', psk ? { headers: { 'X-PSI-Key': psk } } : undefined),
       getJSON(`/api/search-console?dash=1&${days}`), getJSON(`/api/analytics?dash=1&${days}`),
-      getJSON('/api/weekly-report?competitors=1'), getJSON(`/api/track?sessions=1&days=${(days.match(/days=(\d+)/) || [])[1] || 28}`),
+      getJSON(`/api/track?sessions=1&days=${(days.match(/days=(\d+)/) || [])[1] || 28}`),
     ]);
-    state.status = status || {}; state.gsc = gsc; state.ga = ga; state.comp = comp?.ok ? comp : null; state.vis = vis?.ok ? vis : null;
+    state.status = status || {}; state.gsc = gsc; state.ga = ga; state.vis = vis?.ok ? vis : null;
     renderStatus(); renderOverviewCharts(); renderKpis(); renderSearch(); renderTerms(); renderTraffic(); renderPages(); renderCharts();
     loadWatch(); if (state.status.connected) loadIndex();
     await auditP;

@@ -74,10 +74,10 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   describes this; keep it in step if tracking changes. `api/analytics.js?visitors=1` (GA4 rows) still exists.
 - `/admin/competitors.html` reads `api/weekly-report.js?competitors=1` (POST `?competitors=refresh` takes a
   snapshot now). The competitor list and checks live in `lib/competitors.js`; snapshots go in Supabase table
-  `site_competitors`, one per Monday run. The ranking check looks up our top 10 Search Console queries through
-  SerpApi (Google results for Colorado Springs, free plan 250 searches a month) using the key Sabra pastes on the
-  Competitors page (POST `?competitors=key`, stored as site_store `serp_key`). Without a key it falls back to Bing
-  and DuckDuckGo HTML, which block Vercel's servers; if every lookup is empty the page says so rather than showing zeros.
+  `site_competitors`, one per Monday run. It checks
+  competitor sites only (site strength, 0 to 30) and lists our own positions from Search Console. There is no check of
+  who ranks above us: search engines block Vercel, and Sabra does not want any new subscriptions or sign-ups. Do not
+  suggest one.
 - `/admin/listings.html` (Get Listed) tracks sites to be listed on, so more sites link here. Screen: `admin/listings.js`
   and `admin/listings.css`; engine: `lib/listings.js`; the site list and listing kit: `lib/listing-sites.js`. It talks to
   `api/weekly-report.js?listings=1`; a second cron (`?listings=cron`, daily) opens the listings and looks for our link.
