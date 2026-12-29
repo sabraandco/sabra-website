@@ -39,7 +39,7 @@
   .ov{max-width:1240px;margin:0 auto;padding:3.5rem 1.5rem 5rem}
   .ov-h2{font-family:var(--ad-serif);font-weight:500;font-size:2.3rem;line-height:1.1;margin:0 0 1.25rem;color:var(--ad-ink)}
   .ov-h2 em{font-style:italic;font-weight:400;color:var(--ad-mauve)}
-  .ov-tools{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));margin-bottom:3.5rem}
+  .ov-tools{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:3.5rem}
   .ov-tool{position:relative;display:flex;flex-direction:column;gap:.45rem;padding:1.6rem 1.5rem 1.4rem;background:var(--ad-surface);border:1px solid var(--ad-line);border-radius:var(--ad-r);color:var(--ad-ink);text-decoration:none;transition:border-color .25s,transform .25s}
   .ov-tool:hover,.ov-tool:focus-visible{border-color:var(--ad-ink);transform:translateY(-2px)}
   .ov-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ad-dark);color:var(--ad-warm);margin-bottom:.7rem}
@@ -50,6 +50,7 @@
   .ov-tool em::after{content:"→";transition:transform .25s} .ov-tool:hover em::after{transform:translateX(4px)}
   .ov-cols{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
   @media (min-width:900px){.ov-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  .ov-reports{margin-top:1rem} .ov-reports .small{margin:-.4rem 0 1rem}
   .ov-panel{background:var(--ad-surface);border:1px solid var(--ad-line);border-radius:var(--ad-r);padding:1.75rem 1.75rem 1.5rem}
   .ov-panel h2{font-family:var(--ad-serif);font-weight:500;font-size:1.8rem;margin:0 0 1.1rem;color:var(--ad-ink)}
   ul.list{list-style:none;margin:0;padding:0}
@@ -127,12 +128,18 @@
       <a class="ad-btn" href="/admin/visitors.html">All visitors</a>
     </section>
     <section class="ov-panel">
-      <h2>Last Monday report</h2>
-      <div class="kpis" id="kpis"></div>
-      <ul class="list" id="reports"><li class="muted">Loading…</li></ul>
-      <a class="ad-btn" href="/admin/reports.html">All reports</a>
+      <h2>Recent changes</h2>
+      <ul class="list" id="changes"><li class="muted">Loading…</li></ul>
     </section>
   </div>
+
+  <section class="ov-panel ov-reports">
+    <h2>Weekly reports</h2>
+    <p class="muted small">The Monday email with traffic, inquiries, Google search, page speed and the page scores, each compared with the week before. Every one is kept here.</p>
+    <div class="kpis" id="kpis"></div>
+    <ul class="list" id="reports"><li class="muted">Loading…</li></ul>
+    <a class="ad-btn" href="/admin/reports.html">All reports</a>
+  </section>
 </main>
 </div>
 
@@ -180,12 +187,19 @@
     $('hello').innerHTML='Good '+part+', <em>Sabra</em>';
     $('tools').innerHTML=tools.map(function(t){ return '<a class="ov-tool" href="'+t[0]+'"><span class="ov-ic" aria-hidden="true"><svg viewBox="0 0 24 24">'+t[3]+'</svg></span><strong>'+esc(t[1])+'</strong><span class="t">'+esc(t[2])+'</span><em>Open</em></a>'; }).join('');
 
-    // live site: the sitemap tells us the site answers and when a page last changed
-    fetch('/sitemap.xml',{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(x){
-      var n=(x.match(/<loc>/g)||[]).length, mods=[]; x.replace(/<lastmod>([^<]+)<\/lastmod>/g,function(_,d){ mods.push(d); }); mods.sort();
-      $('s-live').textContent='Up'; $('live-dot').className='dot ok'; $('s-live-chip').textContent='Live site is up';
-      $('s-live-d').textContent=n+' pages'+(mods.length?', last page change '+ago(mods[mods.length-1]):'')+'.';
-    }).catch(function(){ $('s-live').textContent='Not answering'; $('live-dot').className='dot bad'; $('s-live-chip').textContent='Live site not answering'; $('s-live-d').textContent='Could not load the site just now.'; });
+    // live site and recent changes: the repository is public, so the browser asks GitHub directly. The deploy status
+    // is the one Vercel reports for the newest commit, the same light as on the KCG Overview.
+    var REPO='sabraandco/sabra-website';
+    var gh=function(u){ return fetch('https://api.github.com/repos/'+REPO+u,{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); };
+    Promise.all([gh('/commits?sha=main&per_page=12'),gh('/commits/main/status')]).then(function(a){
+      var cs=a[0], st=a[1];
+      if(!cs||!cs.length){ $('s-live').textContent='Unknown'; $('s-live-chip').textContent='Live site status unknown'; $('s-live-d').textContent='Could not reach GitHub just now.'; $('changes').innerHTML='<li class="muted">Could not load recent changes.</li>'; return; }
+      var when=cs[0].commit.committer.date, state=st&&st.statuses&&st.statuses.length?st.state:'success';
+      var m={success:['ok','Up to date','Latest change went live '+ago(when)+'.','Live site is up to date'],pending:['wait','Updating','The newest change is going live now (about a minute).','Updating the live site'],failure:['bad','Update failed','The newest change did not go live; the site still shows the version before it. Tell Claude.','Last update did not go live'],error:['bad','Update failed','The newest change did not go live; the site still shows the version before it. Tell Claude.','Last update did not go live']}[state]||['','Unknown','','Live site status unknown'];
+      $('live-dot').className='dot '+m[0]; $('s-live').textContent=m[1]; $('s-live-d').textContent=m[2]; $('s-live-chip').textContent=m[3];
+      $('changes').innerHTML=cs.slice(0,8).map(function(c){ var t=(c.commit.message||'').split('\n')[0];
+        return '<li>'+esc(t)+'<br><span class="muted small">'+esc(ago(c.commit.committer.date))+'</span></li>'; }).join('');
+    });
 
     // visitors: this week against last, and the latest visits
     get('/api/track?sessions=1&days=14').then(function(d){
@@ -200,28 +214,29 @@
         :'<li class="muted">No visits recorded yet. They show up here as people open the site.</li>';
     });
 
-    // site check and Google: from the latest Monday report
+    // site check: whichever is newer, the Monday report or the last time the SEO dashboard checked the pages
+    var la=null; try{ la=JSON.parse(localStorage.getItem('sc_last_audit')||'null'); }catch(e){}
+    var showLocal=function(){ if(la){ $('s-audit').textContent=la.issues?la.issues+(la.issues===1?' thing to fix':' things to fix'):'No problems'; $('s-audit-d').textContent='SEO '+la.seo+' · AEO '+la.aeo+' · GEO '+la.geo+', from the dashboard '+ago(la.at)+'.'; } else { $('s-audit').textContent='Not run yet'; $('s-audit-d').textContent='Open the SEO dashboard once and the scores show here.'; } };
+    // Pages on Google: the saved indexing check (Google is asked again once a day)
+    var googleDone=false;
+    get('/api/search-console?indexed=1').then(function(g){
+      if(!g||!g.ok) return;
+      googleDone=true; $('s-google').textContent=g.indexed+' of '+g.total; $('s-google-d').textContent=(g.total-g.indexed?(g.total-g.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Checked '+ago(g.checkedAt)+'.';
+    });
     get('/api/weekly-report?list=1').then(function(d){
       var list=d&&d.reports?d.reports:[], r=list[0], s=r&&r.summary||null;
       if(!s){
-        // no archived report yet: use the last dashboard check and ask Google directly
-        var la=null; try{ la=JSON.parse(localStorage.getItem('sc_last_audit')||'null'); }catch(e){}
-        if(la){ $('s-audit').textContent=la.issues?la.issues+(la.issues===1?' thing to fix':' things to fix'):'No problems'; $('s-audit-d').textContent='SEO '+la.seo+' · AEO '+la.aeo+' · GEO '+la.geo+', from the dashboard '+ago(la.at)+'.'; }
-        else { $('s-audit').textContent='Not run yet'; $('s-audit-d').textContent='Open the dashboard once and the scores show here.'; }
-        $('s-google').textContent='Asking Google…';
-        get('/api/search-console?indexed=1').then(function(g){
-          if(!g||!g.ok){ $('s-google').textContent='Not checked'; $('s-google-d').textContent=g&&g.error?'Connect Google on the dashboard to see this.':'Could not reach Google just now.'; return; }
-          $('s-google').textContent=g.indexed+' of '+g.total; $('s-google-d').textContent=(g.total-g.indexed?(g.total-g.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Checked '+ago(g.checkedAt)+'.';
-        });
+        showLocal();
+        setTimeout(function(){ if(!googleDone){ $('s-google').textContent='Not checked'; $('s-google-d').textContent='Connect Google on the SEO dashboard to see this.'; } },6000);
         $('kpis').innerHTML=''; $('reports').innerHTML='<li class="muted">No reports in the log yet. The next one arrives Monday morning and is kept here.</li>'; return; }
       var sc=s.scores||{}, when=r.sent_at||s.at;
-      $('s-audit').textContent=s.issues?s.issues+(s.issues===1?' thing to fix':' things to fix'):'No problems';
-      $('s-audit-d').textContent='SEO '+(sc.seo!=null?sc.seo:'–')+' · AEO '+(sc.aeo!=null?sc.aeo:'–')+' · GEO '+(sc.geo!=null?sc.geo:'–')+', as of '+ago(s.at||when)+'.';
-      if(s.indexed!=null&&s.pagesTotal){ $('s-google').textContent=s.indexed+' of '+s.pagesTotal; $('s-google-d').textContent=(s.pagesTotal-s.indexed?(s.pagesTotal-s.indexed)+' not indexed yet. ':'Every page is indexed. ')+'Details in the SEO dashboard.'; }
-      else { $('s-google').textContent='Not checked'; $('s-google-d').textContent='Connect Google on the dashboard to see this.'; }
+      if(la&&new Date(la.at)>new Date(s.at||when)) showLocal();
+      else { $('s-audit').textContent=s.issues?s.issues+(s.issues===1?' thing to fix':' things to fix'):'No problems';
+        $('s-audit-d').textContent='SEO '+(sc.seo!=null?sc.seo:'·')+' · AEO '+(sc.aeo!=null?sc.aeo:'·')+' · GEO '+(sc.geo!=null?sc.geo:'·')+', as of '+ago(s.at||when)+'.'; }
+      setTimeout(function(){ if(!googleDone){ if(s.indexed!=null&&s.pagesTotal){ $('s-google').textContent=s.indexed+' of '+s.pagesTotal; $('s-google-d').textContent=(s.pagesTotal-s.indexed?(s.pagesTotal-s.indexed)+' not indexed yet. ':'Every page is indexed. ')+'From the Monday report.'; } else { $('s-google').textContent='Not checked'; $('s-google-d').textContent='Connect Google on the SEO dashboard to see this.'; } } },6000);
       var sp=s.speed||{};
-      $('kpis').innerHTML=[['Visitors',s.visitors,s.visitorsPrev!=null?'was '+s.visitorsPrev:''],['Google clicks',s.clicks,s.impressions!=null?s.impressions+' impressions':''],['Mobile speed',sp.mobile,sp.desktop!=null?'desktop '+sp.desktop:'']].map(function(k){ return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+(k[1]!=null?esc(k[1]):'–')+'</div><div class="s">'+esc(k[2])+'</div></div>'; }).join('');
-      $('reports').innerHTML=list.slice(0,3).map(function(x){ return '<li><div class="rep"><strong>'+esc(x.week||'Report')+'</strong><span class="muted small">sent '+esc(ago(x.sent_at))+'</span><a class="ad-btn" href="/api/weekly-report?view='+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">Open</a></div></li>'; }).join('');
+      $('kpis').innerHTML=[['Visitors',s.visitors,s.visitorsPrev!=null?'was '+s.visitorsPrev:''],['Google clicks',s.clicks,s.impressions!=null?s.impressions+' impressions':''],['Mobile speed',sp.mobile,sp.desktop!=null?'desktop '+sp.desktop:'']].map(function(k){ return '<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+(k[1]!=null?esc(k[1]):'·')+'</div><div class="s">'+esc(k[2])+'</div></div>'; }).join('');
+      $('reports').innerHTML=list.slice(0,4).map(function(x){ return '<li><div class="rep"><strong>'+esc(x.week||'Report')+'</strong><span class="muted small">sent '+esc(ago(x.sent_at))+'</span><a class="ad-btn" href="/api/weekly-report?view='+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">Open</a></div></li>'; }).join('');
     });
   }
 })();

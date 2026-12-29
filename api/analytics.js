@@ -45,6 +45,7 @@ module.exports = async function handler(req, res) {
   }
 
   const propertyId = process.env.GA4_PROPERTY_ID;
+  if (req.query.dash && !propertyId) return res.status(200).json({ configured: false, missing: ['GA4_PROPERTY_ID'] });
   if (!propertyId) {
     return res.status(500).json({ ok: false, error: 'GA4_PROPERTY_ID not configured in Vercel environment variables.' });
   }
@@ -53,10 +54,22 @@ module.exports = async function handler(req, res) {
   try {
     ({ token, setCookies } = await getToken(req));
   } catch (e) {
+    if (req.query.dash) return res.status(200).json({ configured: false, missing: ['Google connection'], error: e.message });
     return res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 
   if (setCookies && setCookies.length) res.setHeader('Set-Cookie', setCookies);
+
+  // ?dash=1&days=28[&end=YYYY-MM-DD]: everything the SEO dashboard shows from GA4 (lib/seo-dash.js)
+  if (req.query.dash) {
+    const days = Math.min(Math.max(parseInt(req.query.days || '28', 10) || 28, 7), 365);
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.end || '')) ? String(req.query.end) : null;
+    try {
+      const data = await require('../lib/seo-dash').gaDash(token, propertyId, { days, end });
+      res.setHeader('Cache-Control', 'private, max-age=600');
+      return res.status(200).json(data);
+    } catch (e) { return res.status(200).json({ configured: true, error: e.message }); }
+  }
 
   // ?visitors=1&days=28 — session level rows for /admin/visitors.html
   if (req.query.visitors === '1') {

@@ -44,10 +44,18 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   plus `dateModified` in a WebPage JSON-LD block. When you change one of those pages, update both dates.
 
 ## Dashboard and weekly report
-- `/admin/` (admin/index.html) is the Overview: welcome, status tiles, tools, latest visitors and the last report.
+- The admin works the same way as the one on the Kinetic Care Group sites (repo Kinetic-Care-Group/kcg-site), without
+  its Content and Visual editors (Sabra does not want them). `/admin/` (admin/index.html) is the Overview: welcome, status
+  tiles (deploy status of the newest commit from GitHub's public API, visitors, site check, pages on Google), tools,
+  latest visitors, recent changes (commit titles from GitHub) and the weekly reports.
   Every admin page shares `admin/admin.css` and the bar built by `admin/adminbar.js` from
   `<header class="abar" data-current="..."></header>`; a new page gets its link added in adminbar.js. The dark
   heading band is `<header class="ad-band">` above `<main>`. Log out is `api/admin-login.js?logout=1`.
+- `admin/seo.html` is KCG's SEO dashboard: tabs Overview (KPIs and "What to do next"), Charts, Pages & indexing, Search
+  terms (watched keywords), Search Console, Analytics, PageSpeed, Playbook, Setup. Data: `api/search-console.js?dash=1` and
+  `api/analytics.js?dash=1` (both built in `lib/seo-dash.js`, KCG's shapes), watched keywords `?keywords=1` (site_store
+  `watch_keywords`, POST needs the admin login), indexing `?indexed=1` (every sitemap page, saved once a day). Pages whose
+  file changed on GitHub in the last 28 days, by a commit whose title names the page, show "Changed" instead of a to-do.
 - `admin/audit-core.js` is the one SEO/AEO/GEO audit. The dashboard (`admin/seo.html`) and the weekly
   email (`api/weekly-report.js`) both use it, so change checks there and both stay in step.
 - The weekly report emails Sabra every Monday about 7am Mountain (cron in `vercel.json`). It needs the

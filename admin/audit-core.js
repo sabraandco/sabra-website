@@ -204,7 +204,7 @@
   }
 
   function blogLinks(html){
-    var out={}; (html||'').replace(/href="\/?([a-z0-9\-]+\.html)"/gi,function(_,h){ if(!/^(index|about|services|contact|gallery|blog|thank-you)\.html$/.test(h)) out['/'+h]=1; });
+    var out={}; (html||'').replace(/href="\/?([a-z0-9\-]+\.html)"/gi,function(_,h){ if(!/^(index|about|services|contact|gallery|blog|thank-you|privacy)\.html$/.test(h)) out['/'+h]=1; });
     return Object.keys(out);
   }
 
