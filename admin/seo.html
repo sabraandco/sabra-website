@@ -1021,7 +1021,7 @@
     renderRecos(); renderCharts();
     $('#updated').textContent = `Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
   }
-  $('#refresh').addEventListener('click', loadAll);
+  $('#refresh').addEventListener('click', () => { store('sc_gh_changed3', null); loadAll(); }); // Refresh also asks GitHub again which pages changed
   $('#range').addEventListener('change', () => {
     const custom = $('#range').value === 'custom'; $('#custom-range').hidden = !custom;
     if (!custom) return loadAll();
