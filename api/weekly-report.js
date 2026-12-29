@@ -24,6 +24,7 @@ const store = require('../lib/site-store');
 const { accessFromRefresh } = require('../lib/google-token');
 const { findSearchSite } = require('../lib/search-site');
 const Competitors = require('../lib/competitors');
+const { listings } = require('../lib/listings');
 
 const SITE = 'https://www.sabraandcompany.com';
 const SUBJECT = 'Sabra & Co weekly site report';
@@ -516,11 +517,36 @@ async function sendEmail(html) {
   return j.id;
 }
 
+// Get Listed (/admin/listings.html, see lib/listings.js). Saved encrypted in site_store under 'listings'.
+//   GET  ?listings=1       everything the page shows          POST ?listings=1  { action, ... }  a change from the page
+//   GET  ?listings=cron    the daily run: opens up to 8 listings and looks for our link
+async function getListed(req, res, admin) {
+  const saved = { read: () => store.get('listings'), update: async (fn) => store.put('listings', await fn(await store.get('listings'))) };
+  const list = listings(saved, process.env.ADMIN_SECRET);
+  try {
+    if (req.query.listings === 'cron') {
+      const { lastCheck } = await list.handle('GET');
+      if (lastCheck && Date.now() - Date.parse(lastCheck) < 3600000) return res.status(200).json({ ok: true, skipped: 'Checked less than an hour ago.' });
+      const { checked } = await list.checkDue(8);
+      return res.status(200).json({ ok: true, checked: checked.length });
+    }
+    if (!admin) return res.status(401).json({ error: 'Sign in to the dashboard first.' });
+    if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    return res.status(200).json(await list.handle(req.method, body, { name: 'Sabra' }));
+  } catch (e) {
+    return res.status(e.expose ? e.status : 500).json({ error: e.expose ? e.message : `Something went wrong: ${e.message}` });
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const cron = isCron(req);
   const admin = verifySession(req);
   if (!cron && !admin) return res.status(401).json({ ok: false, error: 'Sign in to the dashboard first.' });
+
+  // Get Listed page, and its daily link check (a second cron, so it must never fall through to the report)
+  if (req.query.listings) return getListed(req, res, admin);
 
   const preview = admin && req.query.preview === '1';
   const sendNow = admin && req.method === 'POST' && req.query.send === '1';

@@ -7,6 +7,7 @@
     ['/admin/seo.html', 'SEO · GEO · AEO', 'seo'],
     ['/admin/visitors.html', 'Visitors', 'visitors'],
     ['/admin/competitors.html', 'Competitors', 'competitors'],
+    ['/admin/listings.html', 'Get listed', 'listings'],
     ['/admin/reports.html', 'Reports', 'reports'],
     ['/admin/newsletter.html', 'Newsletter', 'newsletter'],
     ['https://www.sabraandcompany.com/', 'View site ↗', 'site']
@@ -48,7 +49,7 @@
     btn.addEventListener('click', function () { set(sheet.hidden); });
     sheet.addEventListener('click', function (e) { if (e.target === sheet || e.target.closest('a')) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { set(false); btn.focus(); } });
-    window.matchMedia('(min-width: 901px)').addEventListener('change', function (m) { if (m.matches) set(false); });
+    window.matchMedia('(min-width: 1241px)').addEventListener('change', function (m) { if (m.matches) set(false); });
   }
   function init() { var bar = document.querySelector('header.abar'); if (bar && !bar.querySelector('.abar__brand')) build(bar); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Get listed | Sabra &amp; Co. admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/admin/admin.css"/>
+<link rel="stylesheet" href="/admin/listings.css"/>
+<style>
+  body{margin:0;font-family:var(--ad-sans);font-size:15px;line-height:1.5;color:var(--ad-ink);--taupe:var(--ad-ink-3);--serif:var(--ad-serif);}
+  a{color:var(--ad-ink);} .hidden{display:none!important;}
+  label.lbl{display:block;font-size:.84rem;font-weight:500;color:var(--ad-ink-3);margin:0 0 .4rem;}
+  .status{margin:.7rem 0 0;font-size:.88rem;min-height:1.2em;color:var(--ad-ink-3);} .status.err{color:var(--ad-bad);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login">
+  <div class="card-center">
+    <h1 style="font-family:var(--serif);font-weight:300;font-size:1.8rem;text-align:center;margin:0 0 .3rem;">Sabra &amp; Co.</h1>
+    <p style="text-align:center;color:var(--taupe);font-size:.88rem;margin:0 0 1.6rem;">Site admin</p>
+    <div style="margin-bottom:1.1rem;">
+      <label class="lbl" for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password"/>
+    </div>
+    <button class="btn" id="loginBtn" style="width:100%;">Sign in</button>
+    <p class="status" id="loginStatus" role="status"></p>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden">
+<header class="abar" data-current="listings"></header>
+<header class="ad-band">
+  <p class="ad-eyebrow">Sabra &amp; Co. · Get listed</p>
+  <h1>Get listed</h1>
+  <p class="sub">Sites to list Sabra &amp; Co. on, so more of the web links to you. The easy ones come first. Each one says what its form asks for, where to send it and whether your link is live. The links are checked every day.</p>
+</header>
+<main id="get-listed"></main>
+</div>
+<script src="/admin/adminbar.js"></script>
+<script>window.GET_LISTED = { api: '/api/weekly-report?listings=1', login: '/admin/listings.html' };</script>
+<script src="/admin/listings.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  function showApp(){
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    window.GetListed.render($('get-listed'));
+  }
+  // Skip the sign-in screen when the session is still good.
+  fetch('/api/admin-login',{credentials:'same-origin'}).then(function(r){ return r.json(); })
+    .then(function(o){ if(o&&o.ok) showApp(); }).catch(function(){});
+  $('loginBtn').addEventListener('click', function(){
+    var st=$('loginStatus'); st.className='status'; st.textContent='Checking...';
+    fetch('/api/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:$('pw').value})})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+      .then(function(o){ if(o&&o.ok){ st.textContent=''; showApp(); } else { st.className='status err'; st.textContent=(o&&o.error)||'Could not sign in.'; } })
+      .catch(function(){ st.className='status err'; st.textContent='Could not reach the server.'; });
+  });
+  $('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') $('loginBtn').click(); });
+})();
+</script>
+</body>
+</html>

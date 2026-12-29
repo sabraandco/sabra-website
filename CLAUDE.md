@@ -67,6 +67,10 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   SerpApi (Google results for Colorado Springs, free plan 250 searches a month) using the key Sabra pastes on the
   Competitors page (POST `?competitors=key`, stored as site_store `serp_key`). Without a key it falls back to Bing
   and DuckDuckGo HTML, which block Vercel's servers; if every lookup is empty the page says so rather than showing zeros.
+- `/admin/listings.html` (Get Listed) tracks sites to be listed on, so more sites link here. Screen: `admin/listings.js`
+  and `admin/listings.css`; engine: `lib/listings.js`; the site list and listing kit: `lib/listing-sites.js`. It talks to
+  `api/weekly-report.js?listings=1`; a second cron (`?listings=cron`, daily) opens the listings and looks for our link.
+  Saved encrypted in `site_store` under `listings`. This repo is public: no client names or logins in the code.
 - `package.json` exists only for `linkedom`, which the report uses to parse pages. No build step.
 
 ## Limits

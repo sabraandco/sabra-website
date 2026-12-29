@@ -30,13 +30,12 @@ header.abar { position: sticky; top: 0; z-index: 50; display: flex; align-items:
 .abar__out { display: inline-flex; align-items: center; height: 42px; padding: 0 1.25rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: 500 .92rem var(--ad-sans); text-decoration: none; cursor: pointer; }
 .abar__out:hover { background: #fff; color: var(--ad-dark); border-color: #fff; }
 .abar a:focus-visible, .abar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (max-width: 1100px) { .abar a.abar__link { padding: 0 .7rem; font-size: .86rem; } }
 
-/* phones and small tablets: a Menu button opens a full-width list (built by adminbar.js) */
+/* phones, tablets and narrow windows: a Menu button opens a full-width list (built by adminbar.js) */
 .abar__menu { display: none; }
 .abar__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .abar__sheet[hidden] { display: none !important; }
-@media (max-width: 900px) {
+@media (max-width: 1240px) {
   :root { --abar-h: 62px; }
   header.abar { padding: 0 1rem; gap: .5rem; }
   .abar .abar__nav, .abar .abar__end { display: none !important; }
