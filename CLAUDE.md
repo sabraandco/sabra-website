@@ -82,6 +82,9 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   and `admin/listings.css`; engine: `lib/listings.js`; the site list and listing kit: `lib/listing-sites.js`. It talks to
   `api/weekly-report.js?listings=1`; a second cron (`?listings=cron`, daily) opens the listings and looks for our link.
   Saved encrypted in `site_store` under `listings`. This repo is public: no client names or logins in the code.
+  A link counts only when it is followed and the site is rated 50 or more; ratings are typed in by hand. In the site list,
+  `purpose: 'visibility'` keeps a listing out of the rating and `handCheck: true` means the server never opens it. Bump the
+  `?v=` on listings.css and listings.js in `admin/listings.html` whenever either file changes.
 - `package.json` exists only for `linkedom`, which the report uses to parse pages. No build step.
 
 ## Limits

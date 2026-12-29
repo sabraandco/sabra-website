@@ -1,20 +1,26 @@
 /* Get Listed (/admin/listings.html): sites to list the business on, so more sites link to it. Each site says what its form
    asks for, how to do it and whether our link is live. No paid data: the server opens each listing and looks for our
-   link itself, and Domain Rating is typed in by hand. The page sets window.GET_LISTED = { api, login } and calls
+   link itself, and ratings are typed in by hand from Ahrefs' free checker. The page sets window.GET_LISTED = { api, login } and calls
    GetListed.render(element). Same screen as the ATI Products admin. */
 (function () {
   'use strict';
 
-  var S = { data: null, err: null, tab: 'todo', q: '', free: false, sort: { key: 'n', dir: 'asc' },
-    open: {}, draft: {}, busy: {}, msg: '', kitOpen: false, kitDraft: null, addOpen: false, addDraft: {}, more: null, showAllWaiting: false };
+  var S = { saved: {}, data: null, err: null, tab: 'todo', q: '', free: false, rate: 'any', sort: { key: 'priority', dir: 'asc' },
+    open: {}, draft: {}, busy: {}, rateDraft: {}, rateBusy: {}, drDraft: '', laterDraft: {}, drawing: false, msg: '', kitOpen: false, kitDraft: null, addOpen: false, addDraft: {}, more: null, showAllWaiting: false };
   var root = null;
 
   var COST = { free: 'Free', 'free-extras': 'Free, extras offered', check: 'Check the form', paid: 'Costs money' };
   var COST_ORDER = { free: 0, 'free-extras': 1, check: 2, paid: 3 };
   var EFFORT = { easy: 'Easy', medium: 'Medium', hard: 'Call or approval' };
   var EFFORT_ORDER = { easy: 0, medium: 1, hard: 2 };
-  var LINK = { followed: 'Followed', nofollow: 'Nofollow', missing: 'Link not found', gone: 'Page gone', blocked: 'Couldn\u2019t check' };
-  var LINK_ORDER = { followed: 0, nofollow: 1, missing: 2, blocked: 3, gone: 4 };
+  var LINK = { followed: 'Followed', nofollow: 'Nofollow', seen: 'Seen by hand', listed: 'On the page', hand: 'Check by hand', missing: 'Link not found', gone: 'Page gone', blocked: 'Couldn\u2019t check' };
+  var LINK_ORDER = { followed: 0, nofollow: 1, seen: 2, listed: 2, hand: 3, missing: 4, blocked: 5, gone: 6 };
+  // The rule: a link moves our Domain Rating only when it's followed and the site is rated 50 or more.
+  var STRONG = 50;
+  // When a rating is old enough to look up again: a site's own rating after
+  // 90 days, ours (the Domain Rating box) after 7, since that's the one we report.
+  var RECHECK_DAYS = 90, OWN_RECHECK_DAYS = 7;
+  function ageDays(iso) { return iso ? Math.floor((Date.now() - new Date(iso + 'T12:00:00').getTime()) / 864e5) : null; }
   var TABS = [['todo', 'To do'], ['sent', 'Sent in'], ['live', 'Live'], ['later', 'Later'], ['skipped', 'Skipped'], ['all', 'All']];
   var CFG = window.GET_LISTED || {};
   function us() { return (S.data && S.data.us) || { name: '', host: '', url: '' }; }
@@ -72,26 +78,71 @@
     return kit[k] || '';
   }
   function fieldLabel(k) { var f = S.data.fields.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : k; }
-  // Google, Facebook and the like hide their pages from automatic checks.
-  function byHand(id) { return S.data.catalog.some(function (s) { return s.id === id && s.manual; }); }
-  function checkOf(id) { return st(id).check || null; }
+  // Sites that block the checker, need a sign-in or load their links late get an honest "check by hand" until someone looks.
+  function byHand(s) { return !!(s && s.handCheck); }
+  function canCheck(s) { return !byHand(s) && !vis(s); }
+  function checkOf(id) {
+    var c = st(id).check || null, s = siteById(id);
+    if (byHand(s) && st(id).listingUrl && (!c || c.result !== 'seen')) return { result: 'hand', detail: 'This site doesn\u2019t let automatic checks read its pages. Open the listing, look for our website link, then press \u201cI see our link\u201d.' };
+    return c;
+  }
   function linkLabel(id) {
+    if (vis(siteById(id))) return status(id) === 'live' ? 'Done' : status(id) === 'sent' ? 'Waiting' : 'Not a link';
     var c = checkOf(id);
     if (c && LINK[c.result] && !(byHand(id) && c.result === 'blocked')) return LINK[c.result];
     return !st(id).listingUrl ? 'No link yet' : byHand(id) ? 'Look by hand' : 'Not checked yet';
   }
   function linkClass(id) {
+    if (vis(siteById(id))) return status(id) === 'live' ? 'gl-good' : 'gl-na';
     var c = checkOf(id);
-    if (!c || (byHand(id) && c.result === 'blocked')) return 'gl-na';
-    return c.result === 'followed' ? 'gl-good' : c.result === 'nofollow' ? 'gl-warn' : 'gl-bad';
+    if (!c) return 'gl-na';
+    // Orange and red are for real problems only, never for "we couldn't look".
+    return { followed: 'gl-good', seen: 'gl-good', listed: 'gl-good', nofollow: 'gl-warn', missing: 'gl-bad', gone: 'gl-bad' }[c.result] || 'gl-na';
   }
+  // Map listings and the D-U-N-S Number help people find and trust ATI, but
+  // they aren't links that raise the Domain Rating: they stay out of the
+  // rating counts, today's site and the Rating column.
+  var VIS_TAG = 'Helps on Google and Maps, not the rating';
+  function vis(s) { return s && s.purpose === 'visibility'; }
+  function siteById(id) { return S.data.catalog.filter(function (x) { return x.id === id; })[0]; }
+  // Some entries aren't one website ("Practice sale advisors"): they can be rated once there's a listing on a real site.
+  function domainOf(s) {
+    if (s.domain) return s.domain;
+    try { return new URL(st(s.id).listingUrl).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+  function unrated(s) { return !vis(s) && !!domainOf(s) && rating(s.id) == null; }
+  function rating(id) { var r = st(id).rating; return r === '' || r == null ? null : Number(r); }
+  function stale(id) { var a = ageDays(st(id).ratingDate); return rating(id) != null && a != null && a >= RECHECK_DAYS; }
+  function strong(id) { var r = rating(id); return r != null && r >= STRONG; }
   function counts() {
-    var c = { todo: 0, sent: 0, live: 0, later: 0, skipped: 0, all: 0, followed: 0, nofollow: 0, liveOther: 0 };
+    var c = { todo: 0, sent: 0, live: 0, later: 0, skipped: 0, all: 0, followed: 0, nofollow: 0, liveOther: 0, count: 0, followedWeak: 0, unrated: 0, strongTodo: 0, stale: 0,
+      r: { todo: 0, sent: 0, live: 0, later: 0, skipped: 0, all: 0 }, vis: [] };
     sites().forEach(function (s) {
       var k = status(s.id); c[k]++; c.all++;
-      if (k === 'live') { var r = (checkOf(s.id) || {}).result; if (r === 'followed') c.followed++; else if (r === 'nofollow') c.nofollow++; else c.liveOther++; }
+      if (vis(s)) { c.vis.push(s); return; }
+      c.r[k]++; c.r.all++;
+      if (k !== 'skipped' && unrated(s)) c.unrated++;
+      if (k !== 'skipped' && stale(s.id)) c.stale++;
+      if ((k === 'todo' || k === 'later') && strong(s.id)) c.strongTodo++;
+      if (k === 'live') {
+        var r = (checkOf(s.id) || {}).result;
+        if (r === 'followed') { c.followed++; if (strong(s.id)) c.count++; else c.followedWeak++; }
+        else if (r === 'nofollow') c.nofollow++; else c.liveOther++;
+      }
     });
     return c;
+  }
+  // One site a day: the strongest 50+ site still to do (easiest first on a tie).
+  function todaysPick() {
+    var list = sites().filter(function (s) { return status(s.id) === 'todo' && !vis(s) && strong(s.id); })
+      .sort(function (a, b) { return (rating(b.id) - rating(a.id)) || (EFFORT_ORDER[a.effort] - EFFORT_ORDER[b.effort]) || (a.n - b.n); });
+    var t = new Date().toDateString(), doneToday = null;
+    sites().forEach(function (s) {
+      (st(s.id).history || []).forEach(function (h) {
+        if (!doneToday && h.by !== 'Daily check' && h.changes && h.changes.status && h.changes.status[1] === 'sent' && new Date(h.at).toDateString() === t && strong(s.id)) doneToday = s;
+      });
+    });
+    return { next: list[0] || null, done: doneToday };
   }
 
   // ---------- saving ----------
@@ -99,23 +150,37 @@
   function flash(m) { S.msg = m; draw(); setTimeout(function () { if (S.msg === m) { S.msg = ''; draw(); } }, 4000); }
   function save(id, patch, done) {
     S.busy[id] = true; draw();
-    return api('POST', { action: 'listings-update', id: id, patch: patch }).then(function (j) {
+    return api('POST', { action: 'listings-update', id: id, patch: Object.assign({ today: today() }, patch) }).then(function (j) {
       S.data.state[id] = j.site; delete S.busy[id];
       if (done) done();
       draw();
     }).catch(function (e) { delete S.busy[id]; flash(e.message); });
   }
+  // A rating typed in the table. It saves without redrawing first, so the next box can be typed in (or a button pressed)
+  // straight away; S.rateDraft keeps half-typed numbers safe if the page redraws in the meantime.
+  function saveRating(id, value) {
+    S.rateBusy[id] = true;
+    function settle() { delete S.rateBusy[id]; delete S.rateDraft[id]; }
+    return api('POST', { action: 'listings-update', id: id, patch: { rating: value, ratingChecked: true, today: today() } })
+      .then(function (j) { S.data.state[id] = j.site; settle(); draw(); })
+      .catch(function (e) { settle(); flash(e.message); });
+  }
   function setStatus(id, next, extra) {
     var patch = Object.assign({ status: next }, extra || {});
     var d = S.draft[id];
     if (d) Object.keys(d).forEach(function (k) { if (!(k in patch)) patch[k] = d[k]; });
-    save(id, patch, function () { delete S.draft[id]; });
+    save(id, patch, function () {
+      delete S.draft[id];
+      var site = siteById(id);
+      if (next === 'live' && st(id).listingUrl && site && canCheck(site)) checkNow([id]);
+    });
   }
   function checkNow(ids) {
     S.busy.check = true; draw();
     api('POST', { action: 'listings-check', ids: ids || [] }).then(function () { return api('GET'); }).then(function (d) {
       S.data = d; S.busy.check = false;
-      flash(ids && ids.length === 1 ? 'Checked.' : 'Checked the listings that have a link.');
+      var one = ids && ids.length === 1 ? siteById(ids[0]) : null, oc = one ? checkOf(one.id) : null;
+      flash(one ? 'Link check: ' + (oc ? oc.detail : 'done.') : 'Checked the listings that have a link.');
     }).catch(function (e) { S.busy.check = false; flash(e.message); });
   }
   function copy(text, label) {
@@ -129,7 +194,7 @@
   }
   function openRow(id) {
     var s = status(id);
-    S.tab = s; S.open[id] = true; S.q = ''; draw();
+    S.tab = s; S.open[id] = true; S.q = ''; S.rate = 'any'; S.free = false; draw();
     var row = document.getElementById('gl-row-' + id);
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -139,10 +204,11 @@
   function drCard() {
     var dr = (S.data.dr || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var last = dr[dr.length - 1], prev = dr[dr.length - 2];
-    var input = el('input', { class: 'sd-input gl-dr-in', type: 'number', min: '0', max: '100', step: '1', 'aria-label': 'Domain Rating today', placeholder: '0 to 100' }, []);
+    var input = el('input', { class: 'sd-input gl-dr-in', type: 'number', min: '0', max: '100', step: '1', 'aria-label': 'Domain Rating today', placeholder: '0 to 100', id: 'gl-dr', value: S.drDraft }, []);
+    input.addEventListener('input', function () { S.drDraft = input.value; });
     function saveDr() {
       if (input.value === '') { input.focus(); return; }
-      api('POST', { action: 'listings-dr', value: input.value, date: today() }).then(function (j) { S.data.dr = j.dr; flash('Domain Rating saved.'); }).catch(function (e) { flash(e.message); });
+      api('POST', { action: 'listings-dr', value: input.value, date: today() }).then(function (j) { S.data.dr = j.dr; S.drDraft = ''; flash('Domain Rating saved.'); }).catch(function (e) { flash(e.message); });
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveDr(); });
     var trend = null;
@@ -152,29 +218,30 @@
     }
     return el('div', { class: 'gl-box' }, [
       el('p', { class: 'gl-box-h' }, ['Domain Rating (Ahrefs)']),
-      last ? el('p', { class: 'gl-big' }, [String(last.value), el('span', {}, ['next level DR ' + (Math.floor(last.value / 10) * 10 + 10)])])
+      last ? el('p', { class: 'gl-big' }, [String(last.value), ' ', el('span', {}, ['next level DR ' + (Math.floor(last.value / 10) * 10 + 10)])])
         : el('p', { class: 'gl-big gl-empty' }, ['Not entered yet']),
       last ? el('p', { class: 'gl-sub' }, ['Entered ' + day(last.date) + (last.by ? ' by ' + last.by : '')]) : null,
+      last && ageDays(last.date) >= OWN_RECHECK_DAYS ? el('p', { class: 'gl-recheck gl-recheck-own' }, ['Recheck: it\u2019s been ' + ageDays(last.date) + ' days. Press Check ours and save today\u2019s number.']) : null,
       trend,
-      el('div', { class: 'gl-dr-row' }, [input, el('button', { class: 'sd-btn sd-btn-sm', type: 'button', onClick: saveDr }, ['Save today\u2019s'])]),
-      el('p', { class: 'gl-sub' }, ['Look it up free on ', el('a', { href: 'https://ahrefs.com/website-authority-checker', target: '_blank', rel: 'noopener' }, ['Ahrefs\u2019 Website Authority Checker']), ' (type ' + us().host + '), then save it here. Nothing new to sign up for.']),
+      el('div', { class: 'gl-dr-row' }, [input, el('button', { class: 'sd-btn sd-btn-sm', type: 'button', onClick: saveDr }, ['Save today\u2019s']), checkBtn(us().host, 'Check ours \u2197')]),
+      el('p', { class: 'gl-sub' }, ['\u201cCheck ours\u201d opens Ahrefs\u2019 free checker and copies ' + us().host + '. Paste it in, pass the human check, then type the number here. Nothing new to sign up for.']),
     ]);
   }
 
   function linksCard(c) {
-    var total = Math.max(1, c.all - c.skipped);
+    var total = Math.max(1, c.r.all - c.r.skipped);
     function seg(n, cls) { return n ? el('i', { class: cls, style: 'width:' + (100 * n / total) + '%' }, []) : null; }
     return el('div', { class: 'gl-box' }, [
-      el('p', { class: 'gl-box-h' }, ['Links found']),
-      el('p', { class: 'gl-big' }, [String(c.followed), el('span', {}, ['followed, of ' + c.live + ' live'])]),
-      el('div', { class: 'gl-bar', 'aria-hidden': 'true' }, [seg(c.followed, 'f'), seg(c.nofollow + c.liveOther, 'n'), seg(c.sent, 's'), seg(c.todo, 't')]),
+      el('p', { class: 'gl-box-h' }, ['Links that count']),
+      el('p', { class: 'gl-big' }, [String(c.count), ' ', el('span', {}, ['of ' + c.r.live + ' live'])]),
+      el('div', { class: 'gl-bar', 'aria-hidden': 'true' }, [seg(c.count, 'f'), seg(c.followedWeak + c.nofollow + c.liveOther, 'n'), seg(c.r.sent, 's'), seg(c.r.todo, 't')]),
       el('ul', { class: 'gl-legend' }, [
-        el('li', {}, [el('i', { class: 'f' }, []), el('b', {}, [String(c.followed)]), ' followed: these are the links that raise the rating']),
-        el('li', {}, [el('i', { class: 'n' }, []), el('b', {}, [String(c.nofollow + c.liveOther)]), ' live but nofollow or not confirmed yet']),
-        el('li', {}, [el('i', { class: 's' }, []), el('b', {}, [String(c.sent)]), ' sent in, waiting for the site']),
-        el('li', {}, [el('i', { class: 't' }, []), el('b', {}, [String(c.todo)]), ' still to do']),
+        el('li', {}, [el('i', { class: 'f' }, []), el('b', {}, [String(c.count)]), ' followed, from sites rated ' + STRONG + '+: these move the rating']),
+        el('li', {}, [el('i', { class: 'n' }, []), el('b', {}, [String(c.followedWeak + c.nofollow + c.liveOther)]), ' other live: under ' + STRONG + ', not rated yet, nofollow or not confirmed']),
+        el('li', {}, [el('i', { class: 's' }, []), el('b', {}, [String(c.r.sent)]), ' sent in, waiting for the site']),
+        el('li', {}, [el('i', { class: 't' }, []), el('b', {}, [String(c.r.todo)]), ' still to do']),
       ]),
-      el('p', { class: 'gl-sub' }, ['A link counts most when it\u2019s followed and the site is strong. Every day the page opens each listing and looks for our link.']),
+      el('p', { class: 'gl-sub' }, ['A link counts when it\u2019s followed and comes from a site rated ' + STRONG + ' or more. Links from weaker sites are fine to keep, but they don\u2019t move the rating, so do the ' + STRONG + '+ sites first.']),
     ]);
   }
 
@@ -191,44 +258,64 @@
     });
     return el('div', { class: 'gl-box' }, [
       el('p', { class: 'gl-box-h' }, ['Done today']),
-      el('p', { class: 'gl-big' }, [String(nToday), el('span', {}, [nWeek + ' in the last 7 days'])]),
+      el('p', { class: 'gl-big' }, [String(nToday), ' ', el('span', {}, [nWeek + ' in the last 7 days'])]),
       el('p', { class: 'gl-sub' }, ['Sites sent in or marked live.']),
     ]);
   }
 
+  function todayLine(c) {
+    var p = todaysPick();
+    function link(s) { return el('button', { class: 'gl-link gl-strong', type: 'button', onClick: function () { openRow(s.id); } }, [s.name]); }
+    if (p.done) return el('p', { class: 'gl-today' }, ['\u2713 Today\u2019s site is done: ', link(p.done), p.next ? [' \u00b7 Next up: ', link(p.next), ' (rated ' + rating(p.next.id) + ')'] : null].flat());
+    if (p.next) return el('p', { class: 'gl-today' }, ['Today\u2019s site: ', link(p.next), ' (rated ' + rating(p.next.id) + ', ' + EFFORT[p.next.effort].toLowerCase() + ', about ' + p.next.minutes + ' min). One a day, only sites rated ' + STRONG + '+.']);
+    return el('p', { class: 'gl-today' }, [c.unrated ? 'No site rated ' + STRONG + '+ is waiting. ' + c.unrated + ' site' + (c.unrated === 1 ? ' has' : 's have') + ' no rating yet: add them in the Rating column so the page can pick today\u2019s site.' : 'Every site rated ' + STRONG + '+ is done. Add more strong sites with "+ Add a site".']);
+  }
+
   function priority(c) {
-    var live = sites().filter(function (s) { return status(s.id) === 'live'; })
+    var live = sites().filter(function (s) { return status(s.id) === 'live' && !vis(s); })
       .sort(function (a, b) { return (st(b.id).liveAt || '') < (st(a.id).liveAt || '') ? -1 : 1; });
-    var sent = sites().filter(function (s) { return status(s.id) === 'sent'; })
+    var sent = sites().filter(function (s) { return status(s.id) === 'sent' && !vis(s); })
       .sort(function (a, b) { return (st(b.id).sentAt || '') < (st(a.id).sentAt || '') ? -1 : 1; });
     var shown = S.showAllWaiting ? sent : sent.slice(0, 24);
-    var total = Math.max(1, c.all);
+    var total = Math.max(1, c.r.all);
     function seg(n, cls) { return n ? el('i', { class: cls, style: 'width:' + (100 * n / total) + '%' }, []) : null; }
     return el('section', { class: 'gl-prio' }, [
       el('div', { class: 'gl-prio-h' }, [
         el('div', {}, [el('p', { class: 'gl-eyebrow' }, ['Priority #1']), el('h2', {}, ['Raising our Domain Rating']),
-          el('p', { class: 'gl-lead' }, ['More strong sites linking to ' + us().host + ' raises our Domain Rating, which helps our pages rank higher on Google.'])]),
+          el('p', { class: 'gl-lead' }, ['More strong sites linking to ' + us().host + ' raises our Domain Rating, which helps our pages rank higher on Google.']),
+          todayLine(c)]),
         el('div', { class: 'gl-prio-act' }, [
           el('button', { class: 'sd-btn', type: 'button', disabled: S.busy.check || null, onClick: function () { checkNow(); } }, [S.busy.check ? 'Checking\u2026' : '\u21bb Check links now']),
           el('p', { class: 'gl-sub' }, ['Checked every day' + (S.data.lastCheck ? ' \u00b7 last ' + when(S.data.lastCheck) : '')]),
         ]),
       ]),
       el('div', { class: 'gl-boxes' }, [drCard(), linksCard(c), doneCard()]),
-      el('div', { class: 'gl-bar gl-bar-lg', 'aria-hidden': 'true' }, [seg(c.followed, 'f'), seg(c.nofollow + c.liveOther, 'n'), seg(c.sent, 's'), seg(c.todo + c.later, 't')]),
+      el('div', { class: 'gl-bar gl-bar-lg', 'aria-hidden': 'true' }, [seg(c.followed, 'f'), seg(c.nofollow + c.liveOther, 'n'), seg(c.r.sent, 's'), seg(c.r.todo + c.r.later, 't')]),
       el('p', { class: 'gl-legend-row' }, [
-        el('b', {}, [c.all + ' sites on the list']),
+        el('b', {}, [c.r.all + ' sites for the rating']),
         el('span', {}, [el('i', { class: 'f' }, []), c.followed + ' followed']),
         el('span', {}, [el('i', { class: 'n' }, []), (c.nofollow + c.liveOther) + ' other live']),
-        el('span', {}, [el('i', { class: 's' }, []), c.sent + ' sent in']),
-        el('span', {}, [el('i', { class: 't' }, []), (c.todo + c.later) + ' to do']),
-        el('span', {}, [c.skipped + ' skipped']),
+        el('span', {}, [el('i', { class: 's' }, []), c.r.sent + ' sent in']),
+        el('span', {}, [el('i', { class: 't' }, []), (c.r.todo + c.r.later) + ' to do']),
+        el('span', {}, [c.r.skipped + ' skipped']),
       ]),
+      c.vis.length ? el('p', { class: 'gl-vis-row' }, [el('b', {}, ['Being found on Google and Maps (not part of the rating): '])].concat(c.vis.map(function (s, i) {
+        var k = status(s.id), done = k === 'live';
+        return el('span', {}, [i ? ' \u00b7 ' : '', done ? '\u2713 ' : '', el('button', { class: 'gl-link', type: 'button', onClick: function () { openRow(s.id); } }, [s.name]),
+          done ? '' : ' (' + ({ todo: 'to do', sent: 'waiting', later: 'later', skipped: 'skipped' }[k]) + ')']);
+      }))) : null,
       el('div', { class: 'gl-found' }, [
         el('div', {}, [
           el('h3', { class: 'gl-h3' }, ['Live (' + live.length + ')']),
           live.length ? el('ul', { class: 'gl-live' }, live.map(function (s) {
-            var x = st(s.id), c2 = x.check;
-            var note = c2 ? (c2.result === 'followed' ? 'followed' : c2.result === 'nofollow' ? 'nofollow' : byHand(s.id) ? 'look by hand' : LINK[c2.result].toLowerCase() + ' on the last check') : byHand(s.id) ? 'look by hand' : 'not checked yet';
+            var x = st(s.id), c2 = checkOf(s.id);
+            var note = !c2 ? (x.listingUrl ? 'not checked yet' : 'no listing link yet')
+              : c2.result === 'seen' ? 'link seen by ' + (c2.by || 'hand') + ' ' + day(c2.at)
+              : c2.result === 'hand' ? 'check it by hand'
+              : c2.result === 'blocked' ? 'we couldn\u2019t check it, open it to look'
+              : c2.result === 'listed' ? 'our website is on the page'
+              : c2.result === 'followed' || c2.result === 'nofollow' ? c2.result
+              : LINK[c2.result].toLowerCase() + ' on the last check';
             return el('li', {}, [el('span', { class: 'gl-tick ' + linkClass(s.id), 'aria-hidden': 'true' }, ['\u2713']),
               el('button', { class: 'gl-link', type: 'button', onClick: function () { openRow(s.id); } }, [s.name]),
               el('span', { class: 'gl-sub' }, [(x.liveAt ? 'since ' + day(x.liveAt) + ' \u00b7 ' : '') + note])]);
@@ -310,6 +397,11 @@
       var k = status(s.id);
       if (S.tab !== 'all' && k !== S.tab) return false;
       if (S.free && !(s.cost === 'free' || s.cost === 'free-extras')) return false;
+      var r = rating(s.id);
+      if (S.rate === 'strong' && !(r != null && r >= STRONG)) return false;
+      if (S.rate === 'weak' && !(r != null && r < STRONG)) return false;
+      if (S.rate === 'none' && !unrated(s)) return false;
+      if (S.rate === 'stale' && !stale(s.id)) return false;
       if (q && (s.name + ' ' + (s.domain || '') + ' ' + s.type).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
@@ -320,6 +412,12 @@
       if (key === 'effort') return EFFORT_ORDER[s.effort];
       if (key === 'cost') return COST_ORDER[s.cost];
       if (key === 'minutes') return s.minutes || 0;
+      if (key === 'rating') { var r = rating(s.id); return r == null ? -1 : r; }
+      // Priority: 50+ sites, strongest first; then sites not rated yet, in
+      // list order; then sites under 50.
+      if (key === 'priority' && vis(s)) return 2500 + s.n;
+      if (key === 'rating' && vis(s)) return -2;
+      if (key === 'priority') { var p = rating(s.id); return p == null ? 2000 + s.n : p >= STRONG ? 1000 - p : 3000 - p; }
       if (key === 'link') { var c = checkOf(s.id); return c ? LINK_ORDER[c.result] : st(s.id).listingUrl ? 5 : 6; }
       return s.n;
     }
@@ -330,7 +428,8 @@
     var on = S.sort.key === key;
     return el('th', { scope: 'col', class: cls || null, 'aria-sort': on ? (S.sort.dir === 'asc' ? 'ascending' : 'descending') : null }, [
       el('button', { type: 'button', class: 'gl-sort' + (on ? ' on' : ''), onClick: function () {
-        if (S.sort.key === key) S.sort.dir = S.sort.dir === 'asc' ? 'desc' : 'asc'; else S.sort = { key: key, dir: 'asc' };
+        // Press once for A to Z, twice for Z to A, a third time to go back to the starting order.
+        S.sort = S.sort.key !== key ? { key: key, dir: 'asc' } : S.sort.dir === 'asc' ? { key: key, dir: 'desc' } : { key: 'priority', dir: 'asc' };
         draw();
       } }, [label, el('span', { 'aria-hidden': 'true' }, [on ? (S.sort.dir === 'asc' ? ' \u2191' : ' \u2193') : ' \u21c5'])]),
     ]);
@@ -345,7 +444,7 @@
       i.addEventListener('input', function () { d[f] = i.value; });
       return el('label', { class: 'gl-field' + (area ? ' gl-wide' : ''), for: 'gl-' + f + '-' + s.id }, [el('span', {}, [label]), i, hint ? el('small', {}, [hint]) : null]);
     }
-    var c = x.check;
+    var c = vis(s) ? null : checkOf(s.id);
     var asks = (s.asks || []).map(function (f) {
       var v = kitValue(f);
       return v ? el('button', { class: 'gl-ask', type: 'button', title: v, onClick: function () { copy(v, fieldLabel(f).toLowerCase()); } }, [fieldLabel(f), el('span', { 'aria-hidden': 'true' }, [' \u29c9'])])
@@ -356,15 +455,18 @@
       el('button', { class: 'sd-btn sd-btn-ghost', type: 'button', 'aria-expanded': String(moreOpen), onClick: function () { S.more = moreOpen ? null : s.id; draw(); } }, ['More \u25be']),
       moreOpen ? el('div', { class: 'gl-menu', role: 'menu' }, [
         k !== 'live' ? el('button', { type: 'button', role: 'menuitem', onClick: function () { S.more = null; setStatus(s.id, 'live'); } }, ['Mark it live']) : null,
-        !s.manual && (x.listingUrl || d.listingUrl) ? el('button', { type: 'button', role: 'menuitem', onClick: function () { S.more = null; checkNow([s.id]); } }, ['Check the link now']) : null,
+        canCheck(s) && x.listingUrl ? el('button', { type: 'button', role: 'menuitem', onClick: function () { S.more = null; checkNow([s.id]); } }, ['Check the link now']) : null,
         k !== 'skipped' ? el('button', { type: 'button', role: 'menuitem', onClick: function () { S.more = null; setStatus(s.id, 'skipped'); } }, ['Skip it (not counted)']) : null,
         k !== 'todo' ? el('button', { type: 'button', role: 'menuitem', onClick: function () { S.more = null; setStatus(s.id, 'todo'); } }, ['Back to the to-do list']) : null,
       ]) : null,
     ]);
-    var later = el('input', { class: 'sd-input gl-date', type: 'date', value: plusDays(14), 'aria-label': 'Park until' }, []);
-    return el('tr', { class: 'gl-detail' }, [el('td', { colspan: '8' }, [el('div', { class: 'gl-detail-in' }, [
+    var later = el('input', { class: 'sd-input gl-date', type: 'date', id: 'gl-later-' + s.id, value: S.laterDraft[s.id] || plusDays(14), 'aria-label': 'Park until' }, []);
+    later.addEventListener('change', function () { S.laterDraft[s.id] = later.value; });
+    return el('tr', { class: 'gl-detail' }, [el('td', { colspan: '9' }, [el('div', { class: 'gl-detail-in' }, [
       el('div', { class: 'gl-chips' }, [
+        vis(s) ? el('span', { class: 'vis' }, [VIS_TAG]) : null,
         el('span', {}, [s.type]), el('span', { class: s.cost === 'paid' ? 'paid' : null }, [COST[s.cost]]),
+        vis(s) ? null : el('span', { class: rating(s.id) == null ? null : strong(s.id) ? 'strong' : 'weak' }, [rating(s.id) == null ? 'Not rated yet' : 'Rated ' + rating(s.id) + (strong(s.id) ? '' : ': under ' + STRONG + ', won\u2019t move our rating')]),
         el('span', {}, ['About ' + s.minutes + ' min']), el('span', {}, [EFFORT[s.effort]]),
         el('span', { class: linkClass(s.id) }, ['Link: ' + linkLabel(s.id).toLowerCase()]),
       ]),
@@ -380,38 +482,114 @@
       ]),
       el('div', { class: 'gl-actions' }, [
         s.start ? el('a', { class: 'sd-btn gl-start', href: s.start, target: '_blank', rel: 'noopener noreferrer' }, ['Start here \u2197']) : null,
-        k !== 'sent' && k !== 'live' ? el('button', { class: 'sd-btn', type: 'button', disabled: busy || null, onClick: function () { setStatus(s.id, 'sent'); } }, ['\u2713 Done, sent in']) : null,
+        vis(s) && k !== 'live' ? el('button', { class: 'sd-btn', type: 'button', disabled: busy || null, onClick: function () { setStatus(s.id, 'live'); } }, ['\u2713 Done, it\u2019s set up']) : null,
+        vis(s) && k !== 'sent' && k !== 'live' ? el('button', { class: 'sd-btn sd-btn-ghost', type: 'button', disabled: busy || null, onClick: function () { setStatus(s.id, 'sent'); } }, ['Waiting on verification']) : null,
+        !vis(s) && k !== 'sent' && k !== 'live' ? el('button', { class: 'sd-btn', type: 'button', disabled: busy || null, onClick: function () { setStatus(s.id, 'sent'); } }, ['\u2713 Done, sent in']) : null,
         k !== 'later' ? el('span', { class: 'gl-later' }, [el('button', { class: 'sd-btn sd-btn-ghost', type: 'button', disabled: busy || null, onClick: function () { setStatus(s.id, 'later', { laterUntil: later.value }); } }, ['Later, until']), later])
           : el('span', { class: 'gl-sub' }, ['Parked until ' + day(x.laterUntil)]),
         more,
       ]),
-      c ? el('p', { class: 'gl-check ' + linkClass(s.id) }, ['Last check ' + when(c.at) + ': ' + c.detail + (c.noindex ? ' The page is set to noindex, so Google may not count it.' : '')]) : null,
+      vis(s) && x.listingUrl ? el('div', { class: 'gl-check-wrap' }, [el('a', { class: 'sd-btn sd-btn-ghost', href: x.listingUrl, target: '_blank', rel: 'noopener noreferrer' }, ['Open the listing \u2197'])]) : null,
+      c ? el('div', { class: 'gl-check-wrap' }, [
+        el('p', { class: 'gl-check ' + linkClass(s.id) }, [(c.at ? (c.result === 'seen' ? 'Checked by hand ' : 'Last check ') + when(c.at) + ': ' : '') + c.detail + (c.noindex ? ' The page is set to noindex, so Google may not count it.' : '')]),
+        x.listingUrl && ['hand', 'missing', 'blocked', 'listed'].indexOf(c.result) > -1 ? el('span', { class: 'gl-check-acts' }, [
+          el('a', { class: 'sd-btn sd-btn-ghost', href: x.listingUrl, target: '_blank', rel: 'noopener noreferrer' }, ['Open the listing \u2197']),
+          el('button', { class: 'sd-btn', type: 'button', disabled: busy || null, onClick: function () { save(s.id, { seen: true }, function () { flash('Saved: our link is on that listing.'); }); } }, ['\u2713 I see our link']),
+        ]) : null,
+      ]) : null,
       el('div', { class: 'gl-form' }, [
-        input('listingUrl', 'Link to our listing', 'https://\u2026 (the page we are live on)', s.manual ? 'This site hides its pages from automatic checks. Open it to see that our website link is there.' : 'The daily check opens this page and looks for our link.'),
+        input('listingUrl', 'Link to our listing', 'https://\u2026 (the page we are live on)', vis(s) ? 'The public page people see.' : byHand(s) ? 'This site hides its pages from automatic checks. Open it and look for our website link.' : 'The daily check opens this page and looks for our link.'),
         input('login', 'Account login', 'the username or email used'),
         input('signInUrl', 'Sign-in page', 'https://\u2026'),
         input('passwordWhere', 'Password kept in', 'e.g. office password manager', 'Where to find it, never the password itself.'),
+        vis(s) ? null : input('rating', 'Domain Rating (0 to 100)', 'e.g. 93', 'The site\u2019s own rating, from Ahrefs\u2019 free checker. ' + STRONG + ' or more is what counts.' + (x.ratingDate ? ' Entered ' + day(x.ratingDate) + (x.ratingBy ? ' by ' + x.ratingBy : '') + '.' + (stale(s.id) ? ' Over ' + RECHECK_DAYS + ' days old: recheck it.' : '') : '')),
         input('notes', 'Notes', '', '', true),
       ]),
       el('div', { class: 'gl-actions' }, [
         el('button', { class: 'sd-btn sd-btn-primary', type: 'button', disabled: busy || null, onClick: function () {
           var patch = {};
-          ['listingUrl', 'login', 'signInUrl', 'passwordWhere', 'notes'].forEach(function (f) { if (f in d) patch[f] = d[f]; });
+          ['listingUrl', 'login', 'signInUrl', 'passwordWhere', 'rating', 'notes'].forEach(function (f) { if (f in d) patch[f] = d[f]; });
           if (!Object.keys(patch).length) { flash('Nothing changed.'); return; }
-          save(s.id, patch, function () { delete S.draft[s.id]; flash('Saved.'); });
+          if ('rating' in patch && x.ratingDate !== today()) patch.ratingChecked = true;
+          // A pasted listing link means the listing exists: count it as live and check it right away.
+          var newLink = patch.listingUrl && patch.listingUrl.trim() && patch.listingUrl !== x.listingUrl;
+          if (newLink && k !== 'live' && k !== 'skipped') patch.status = 'live';
+          save(s.id, patch, function () {
+            delete S.draft[s.id];
+            S.saved[s.id] = Date.now();
+            setTimeout(function () { delete S.saved[s.id]; draw(); }, 6000);
+            delete S.rateDraft[s.id];
+            if (newLink) {
+              var moved = patch.status ? 'Saved and marked live (it\u2019s on the Live tab now).' : 'Saved.';
+              if (canCheck(s)) { flash(moved + ' Checking the link\u2026'); checkNow([s.id]); }
+              else flash(vis(s) ? moved : moved + ' This site can\u2019t be checked automatically: open the listing, then press \u201cI see our link\u201d.');
+            }
+            else flash('Saved.');
+          });
         } }, [busy ? 'Saving\u2026' : 'Save listing and account']),
+        S.saved[s.id] && !busy ? el('span', { class: 'gl-saved', role: 'status' }, ['\u2713 Saved']) : null,
       ]),
       (x.history || []).length ? el('div', { class: 'gl-hist' }, [
         el('h4', { class: 'gl-h4' }, ['History']),
         el('ul', {}, x.history.map(function (h) {
           var ch = h.changes ? Object.keys(h.changes).map(function (f) {
-            var lab = { status: 'Status', listingUrl: 'Link to our listing', login: 'Account login', signInUrl: 'Sign-in page', passwordWhere: 'Where the password is kept', notes: 'Notes', laterUntil: 'Parked until' }[f] || f;
+            var lab = { status: 'Status', listingUrl: 'Link to our listing', login: 'Account login', signInUrl: 'Sign-in page', passwordWhere: 'Where the password is kept', notes: 'Notes', laterUntil: 'Parked until', rating: 'Domain Rating' }[f] || f;
             return el('li', {}, [lab + ': ' + (h.changes[f][0] || 'empty') + ' \u2192 ' + (h.changes[f][1] || 'empty')]);
           }) : [];
           return el('li', {}, [el('p', {}, [el('b', {}, [h.by]), ' ' + h.action, el('span', { class: 'gl-sub' }, [' \u00b7 ' + when(h.at)])]), ch.length ? el('ul', { class: 'gl-changes' }, ch) : null]);
         })),
       ]) : null,
     ])])]);
+  }
+
+  // Opens Ahrefs' free checker and copies the domain. Ahrefs doesn't fill the domain in from a link and asks for a human
+  // check, so it gets pasted there and the number gets typed back in here.
+  var AHREFS = 'https://ahrefs.com/website-authority-checker';
+  function checkBtn(domain, label, name) {
+    if (!domain) return null;
+    var a = el('a', { class: 'gl-check-btn', href: AHREFS, target: '_blank', rel: 'noopener noreferrer', 'aria-label': name ? 'Check the rating of ' + name + ' on Ahrefs' : null,
+      title: 'Copies ' + domain + ' and opens Ahrefs\u2019 free checker. Paste it in, pass the human check, then type the number here.',
+      onClick: function () {
+        function say(t) { a.textContent = t; setTimeout(function () { a.textContent = label || 'Check \u2197'; }, 6000); }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(domain).then(function () { say('Copied \u2713'); }, function () { say('Opened \u2713'); });
+        else say('Opened \u2713');
+      } }, [label || 'Check \u2197']);
+    return a;
+  }
+  // The rating is typed straight into the table: type it and press Enter or Tab.
+  function rateCell(s) {
+    if (vis(s)) return el('td', { class: 'num gl-rate-col' }, [el('span', { class: 'gl-vis-pill', title: VIS_TAG + '. It puts us on maps and in search results; it isn\u2019t a link that Ahrefs counts.' }, ['Visibility'])]);
+    if (!domainOf(s)) return el('td', { class: 'num gl-rate-col' }, [el('span', { class: 'gl-sub', title: 'This isn\u2019t one website. Once there is a link to our listing, its site can be rated.' }, ['Once listed'])]);
+    var r = rating(s.id), old = stale(s.id), x = st(s.id);
+    var i = el('input', { class: 'gl-rate-in' + (r == null ? '' : old ? ' is-stale' : r >= STRONG ? ' is-strong' : ' is-weak'), id: 'gl-rate-' + s.id, type: 'number', min: '0', max: '100', inputmode: 'numeric',
+      placeholder: 'Add', value: r == null ? '' : String(r), 'aria-label': 'Domain Rating for ' + s.name + (old ? ', needs a recheck' : ''),
+      title: r == null ? 'Not rated yet. Look it up on Ahrefs\u2019 free checker.'
+        : old ? 'Entered ' + day(x.ratingDate) + ', over ' + RECHECK_DAYS + ' days ago. Check it again and type the number, even if it hasn\u2019t changed.'
+        : (r >= STRONG ? 'Rated ' + STRONG + '+: a followed link here counts.' : 'Under ' + STRONG + ': won\u2019t move our rating.') + (x.ratingDate ? ' Entered ' + day(x.ratingDate) + '.' : '') }, []);
+    // Only a number someone typed counts: moving past a box changes nothing, and one number never saves twice.
+    var typed = s.id in S.rateDraft, committed = !!S.rateBusy[s.id];
+    if (typed) i.value = S.rateDraft[s.id];
+    i.addEventListener('input', function () { typed = true; committed = false; S.rateDraft[s.id] = i.value; });
+    function commit() {
+      if (committed || !typed || S.drawing) return;
+      var v = i.value.trim();
+      // The same number typed again counts as a recheck, unless it was already entered today.
+      if (v === (r == null ? '' : String(r)) && (v === '' || x.ratingDate === today())) { typed = false; delete S.rateDraft[s.id]; return; }
+      committed = true;
+      saveRating(s.id, v);
+    }
+    // Leaving the box saves it, but switching to the Ahrefs tab with a half-typed number doesn't.
+    i.addEventListener('blur', function () { if (document.activeElement !== i) commit(); });
+    // Enter or Tab saves and moves down to the next site's rating box.
+    i.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && !(e.key === 'Tab' && !e.shiftKey)) return;
+      var all = [].slice.call(document.querySelectorAll('.gl-rate-in')), nx = all[all.indexOf(i) + 1];
+      if (!nx) { if (e.key === 'Enter') commit(); return; }
+      e.preventDefault();
+      commit();
+      nx.focus(); nx.select();
+    });
+    return el('td', { class: 'num gl-rate-col' }, [el('div', { class: 'gl-rate-wrap' }, [i, checkBtn(domainOf(s), null, s.name)]), old ? el('span', { class: 'gl-recheck' }, ['Recheck']) : null]);
   }
 
   function table(c) {
@@ -422,30 +600,41 @@
       var n = document.querySelector('.gl-table-card input[type=search]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
     });
     var body = el('tbody', {}, []);
+    // In the starting order the sites come in groups, strongest first.
+    var grouped = S.sort.key === 'priority', last = null, many = {};
+    function group(s) { return vis(s) ? VIS_TAG : !domainOf(s) || rating(s.id) == null ? 'Not rated yet' : strong(s.id) ? 'Rated ' + STRONG + ' or more' : 'Rated under ' + STRONG; }
+    if (grouped) list.forEach(function (s) { many[group(s)] = true; });
     list.forEach(function (s) {
       var open = !!S.open[s.id];
       var x = st(s.id);
+      if (grouped && Object.keys(many).length > 1 && group(s) !== last) {
+        last = group(s);
+        body.appendChild(el('tr', { class: 'gl-group' }, [el('th', { scope: 'rowgroup', colspan: '9' }, [last])]));
+      }
       body.appendChild(el('tr', { class: 'gl-row' + (open ? ' is-open' : ''), id: 'gl-row-' + s.id }, [
         el('td', { class: 'gl-n' }, [el('button', { class: 'gl-toggle', id: 'gl-t-' + s.id, type: 'button', 'aria-expanded': String(open), 'aria-label': (open ? 'Close ' : 'Open ') + s.name, onClick: function () { S.open[s.id] = !open; draw(); } }, [open ? '\u25be' : '\u25b8']), ' ' + s.n]),
         el('td', {}, [el('button', { class: 'gl-name', id: 'gl-n-' + s.id, type: 'button', onClick: function () { S.open[s.id] = !open; draw(); } }, [s.name]), s.domain ? el('span', { class: 'gl-domain' }, [s.domain]) : null,
           el('span', { class: 'gl-domain gl-xs-only' + (s.cost === 'paid' ? ' gl-paid' : '') }, [COST[s.cost] + ' \u00b7 ' + EFFORT[s.effort]]),
+          vis(s) ? el('span', { class: 'gl-status gl-vis-tag' }, [VIS_TAG]) : null,
           S.tab === 'all' ? el('span', { class: 'gl-status' }, [{ todo: 'To do', sent: 'Sent in', live: 'Live', later: 'Later', skipped: 'Skipped' }[status(s.id)]]) : null,
-          x.status === 'later' && status(s.id) === 'todo' ? el('span', { class: 'gl-status' }, ['Back from later']) : null]),
+          x.status === 'later' && status(s.id) === 'todo' ? el('span', { class: 'gl-status' }, ['Back from later']) : null,
+          rating(s.id) != null && rating(s.id) < STRONG && status(s.id) === 'todo' ? el('span', { class: 'gl-status' }, ['Under ' + STRONG + ': low value']) : null]),
+        rateCell(s),
         el('td', { class: 'gl-hide-sm' }, [s.type]),
         el('td', { class: 'gl-hide-sm' }, [EFFORT[s.effort]]),
         el('td', { class: 'gl-hide-xs' + (s.cost === 'paid' ? ' gl-paid' : '') }, [COST[s.cost]]),
-        el('td', { class: 'num gl-hide-sm' }, [String(s.minutes)]),
+        el('td', { class: 'num gl-hide-sm gl-nowrap' }, [s.minutes + ' min']),
         el('td', { class: 'gl-linkcell ' + linkClass(s.id) }, [linkLabel(s.id)]),
         el('td', { class: 'gl-hide-sm gl-note' }, [x.notes ? x.notes.slice(0, 60) + (x.notes.length > 60 ? '\u2026' : '') : '']),
       ]));
       if (open) body.appendChild(detail(s));
     });
-    if (!list.length) body.appendChild(el('tr', {}, [el('td', { colspan: '8', class: 'gl-empty-row' }, [S.q || S.free ? 'No sites match.' : S.tab === 'todo' ? 'Nothing left to do. Add another site below.' : 'None here yet.'])]));
+    if (!list.length) body.appendChild(el('tr', {}, [el('td', { colspan: '9', class: 'gl-empty-row' }, [S.q || S.free ? 'No sites match.' : S.tab === 'todo' ? 'Nothing left to do. Add another site below.' : 'None here yet.'])]));
 
     return el('section', { class: 'sd-card gl-table-card' }, [
       el('div', { class: 'sd-card-h' }, [
         el('div', {}, [el('h2', { class: 'gl-h2' }, ['Sites ', el('span', { class: 'gl-count' }, ['(' + list.length + ')'])]),
-          el('p', { class: 'sd-note' }, ['Press a row for what the site asks for, the steps and the buttons. Easy sites are a form and a confirmation email; the ones lower down take a phone call or someone\u2019s approval. Live sites are checked for our link every day.'])]),
+          el('p', { class: 'sd-note' }, ['Press a row for what the site asks for, the steps and the buttons. Rating is the site\u2019s own Domain Rating (0 to 100): sites rated ' + STRONG + '+ are listed first, then sites not rated yet, then the rest. Time is about how long the listing takes. Live sites are checked for our link every day.'])]),
         el('button', { class: 'sd-btn sd-btn-sm', type: 'button', onClick: function () { S.addOpen = !S.addOpen; draw(); } }, [S.addOpen ? 'Close' : '+ Add a site']),
       ]),
       S.addOpen ? addForm() : null,
@@ -454,10 +643,12 @@
           return el('button', { type: 'button', role: 'tab', class: 'gl-tab' + (S.tab === t[0] ? ' on' : ''), 'aria-selected': String(S.tab === t[0]), onClick: function () { S.tab = t[0]; draw(); } }, [t[1] + ' (' + c[t[0]] + ')']);
         })),
         search,
+        el('select', { class: 'sd-select gl-rate-filter', 'aria-label': 'Domain Rating', onChange: function (e) { S.rate = e.target.value; draw(); } },
+          [['any', 'Any rating'], ['strong', 'Rated ' + STRONG + '+'], ['none', 'Not rated yet'], ['stale', 'Needs a recheck'], ['weak', 'Under ' + STRONG]].map(function (o) { return el('option', { value: o[0], selected: S.rate === o[0] || null }, [o[1]]); })),
         el('label', { class: 'gl-check-lbl' }, [el('input', { type: 'checkbox', checked: S.free || null, onChange: function (e) { S.free = e.target.checked; draw(); } }, []), ' Free only']),
       ]),
       el('div', { class: 'gl-scroll' }, [el('table', { class: 'gl-tbl' }, [
-        el('thead', {}, [el('tr', {}, [th('n', '#', 'gl-n'), th('name', 'Site'), th('type', 'Type', 'gl-hide-sm'), th('effort', 'Effort', 'gl-hide-sm'), th('cost', 'Cost', 'gl-hide-xs'), th('minutes', 'Minutes', 'num gl-hide-sm'), th('link', 'Link'), el('th', { scope: 'col', class: 'gl-hide-sm gl-th-plain' }, ['Notes'])])]),
+        el('thead', {}, [el('tr', {}, [th('n', '#', 'gl-n'), th('name', 'Site'), th('rating', 'Rating', 'num gl-rate-col'), th('type', 'Type', 'gl-hide-sm'), th('effort', 'Effort', 'gl-hide-sm'), th('cost', 'Cost', 'gl-hide-xs'), th('minutes', 'Time', 'num gl-hide-sm'), th('link', 'Link'), el('th', { scope: 'col', class: 'gl-hide-sm gl-th-plain' }, ['Notes'])])]),
         body,
       ])]),
     ]);
@@ -479,6 +670,7 @@
         f('cost', 'Cost', null, [['check', 'Not sure yet'], ['free', 'Free'], ['free-extras', 'Free, extras offered'], ['paid', 'Costs money']]),
         f('effort', 'Effort', null, [['medium', 'Medium'], ['easy', 'Easy'], ['hard', 'Call or approval']]),
         f('minutes', 'About how many minutes', 'number'),
+        f('rating', 'Its Domain Rating, if you know it', 'number'),
         f('about', 'What it is and why it helps', 'area'),
       ]),
       el('div', { class: 'gl-kit-foot' }, [el('button', { class: 'sd-btn sd-btn-primary', type: 'button', disabled: S.busy.add || null, onClick: function () {
@@ -492,9 +684,18 @@
 
   // ---------- the screen ----------
 
+  // Redraws the screen and puts the cursor and the scroll position back where they were.
   function draw() {
     if (!root) return;
-    var y = window.scrollY, had = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : '';
+    var y = window.scrollY, on = document.activeElement, had = on && root.contains(on) ? on.id : '', from = null, to = null;
+    try { from = on.selectionStart; to = on.selectionEnd; } catch (e) {}
+    S.drawing = true; // a box being swapped out mid-typing must not count as "done typing"
+    try { paint(); } finally { S.drawing = false; }
+    var back = had && document.getElementById(had);
+    if (back) { back.focus({ preventScroll: true }); if (from != null) try { back.setSelectionRange(from, to); } catch (e) {} }
+    window.scrollTo(0, y);
+  }
+  function paint() {
     root.innerHTML = '';
     var wrap = el('div', { class: 'sd gl' }, []);
     root.appendChild(wrap);
@@ -503,11 +704,21 @@
     if (!S.data) { wrap.appendChild(el('div', { class: 'sd-empty' }, ['Loading\u2026'])); return; }
     var c = counts();
     wrap.appendChild(priority(c));
+    if (c.unrated) wrap.appendChild(el('div', { class: 'gl-warn-bar gl-info-bar' }, [
+      el('span', { 'aria-hidden': 'true' }, ['\u2139']),
+      el('span', {}, [c.unrated + ' site' + (c.unrated === 1 ? ' doesn\u2019t' : 's don\u2019t') + ' have a Domain Rating yet. Look each one up on ',
+        el('a', { href: 'https://ahrefs.com/website-authority-checker', target: '_blank', rel: 'noopener' }, ['Ahrefs\u2019 free checker']),
+        ' and type it in the Rating column (each row\u2019s Check button opens it and copies that site\u2019s address), so ' + STRONG + '+ sites go first. ']),
+      el('button', { class: 'gl-link gl-strong', type: 'button', onClick: function () { S.tab = 'all'; S.rate = 'none'; draw(); var t = document.querySelector('.gl-table-card'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, ['Show them']),
+    ]));
+    if (c.stale) wrap.appendChild(el('div', { class: 'gl-warn-bar gl-stale-bar' }, [
+      el('span', { 'aria-hidden': 'true' }, ['\u21bb']),
+      el('span', {}, [c.stale + ' site rating' + (c.stale === 1 ? ' is' : 's are') + ' over ' + RECHECK_DAYS + ' days old. Press each one\u2019s Check button and type the number again, even if it\u2019s the same. ']),
+      el('button', { class: 'gl-link gl-strong', type: 'button', onClick: function () { S.tab = 'all'; S.rate = 'stale'; draw(); var t = document.querySelector('.gl-table-card'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, ['Show them']),
+    ]));
     var w = kitWarn(); if (w) wrap.appendChild(w);
     wrap.appendChild(table(c));
     wrap.appendChild(kitCard());
-    if (had && document.getElementById(had)) document.getElementById(had).focus({ preventScroll: true });
-    window.scrollTo(0, y);
   }
 
   function load() {
