@@ -608,13 +608,13 @@
     const main = d.querySelector('main') || d.body; const links = new Set();
     main?.querySelectorAll('a[href]').forEach((a) => { const h = a.getAttribute('href') || ''; if (/^(mailto|tel|#|javascript)/i.test(h)) return; try { const u = new URL(h, ORIGIN + '/'); if (u.hostname.replace(/^www\./, '') === 'sabraandcompany.com') links.add(u.pathname); } catch {} });
     const meta = (n) => d.querySelector(`meta[name="${n}"]`)?.getAttribute('content') || '';
-    return { title: (d.title || '').trim(), description: meta('description').trim(), h1: (d.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim(), schemaTypes: [...types], internalLinks: links.size, faqs: [...new Set(faqs)], faqCount: d.querySelectorAll('.faq-item').length };
+    return { title: (d.title || '').trim(), description: meta('description').trim(), h1: (d.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim(), schemaTypes: [...types], internalLinks: links.size, faqs: [...new Set(faqs)], faqCount: Math.max(d.querySelectorAll('.faq-item').length, new Set(faqs).size), phoneCta: !!d.querySelector('.nav-book') || /contact|thank-you/.test(d.querySelector('link[rel="canonical"]')?.href || '') };
   }
   function shapeAudit(raw, extra, site, at) {
     const pages = raw.map((p, i) => {
       const x = extra[i] || {}; const checks = p.seoChecks.concat(p.aeoChecks, p.geoChecks);
       const issues = checks.filter((c) => c[1] === 0).map((c) => ({ sev: SEV[(SCAudit.ADVICE[c[0]] || ['low'])[0]], msg: SCAudit.REC_TITLES[c[0]] || c[0] })).sort((a, b) => ['error', 'warn', 'info'].indexOf(a.sev) - ['error', 'warn', 'info'].indexOf(b.sev));
-      return { url: p.slug, full: p.url, name: p.name, type: p.type, title: x.title || '', titleLen: (x.title || '').length, description: x.description || '', descLen: (x.description || '').length, h1: x.h1 || '', words: p.words, schemaTypes: x.schemaTypes || [], internalLinks: x.internalLinks || 0, faqCount: x.faqCount || 0, faqs: x.faqs || [], quickAnswer: checks.some((c) => c[0] === 'Short summary near top' && c[1] === 1), lang: 'en', published: p.published, noindex: p.noindex, seo: p.seo, aeo: p.aeo, geo: p.geo, score: Math.round((p.seo + p.aeo + p.geo) / 3), issues };
+      return { url: p.slug, full: p.url, name: p.name, type: p.type, title: x.title || '', titleLen: (x.title || '').length, description: x.description || '', descLen: (x.description || '').length, h1: x.h1 || '', words: p.words, schemaTypes: x.schemaTypes || [], internalLinks: x.internalLinks || 0, faqCount: x.faqCount || 0, faqs: x.faqs || [], phoneCta: !!x.phoneCta, quickAnswer: checks.some((c) => c[0] === 'Short summary near top' && c[1] === 1), lang: 'en', published: p.published, noindex: p.noindex, seo: p.seo, aeo: p.aeo, geo: p.geo, score: Math.round((p.seo + p.aeo + p.geo) / 3), issues };
     });
     const n = pages.length || 1, avg = (k) => Math.round(pages.reduce((s, p) => s + p[k], 0) / n);
     const recs = SCAudit.buildRecs(raw, { llms: site.llms !== null, sitemap: site.sitemap, blogLinks: SCAudit.blogLinks(site.blog || '') });
@@ -789,7 +789,7 @@
       const unanswered = (g.opportunities?.questions || []).filter((x) => x.impressions >= 3 && !NOT_FOR_SITE.test(x.query) && !qAnswered(x.query)).slice(0, 3);
       if (unanswered.length) push('Answer these questions on the site (AEO)', unanswered.map((x) => `“${esc(x.query)}” (${fmt(x.impressions)} impr.)`).join(' · ') + '. Add each as an FAQ with a one to three sentence answer, on the page that already ranks for it.');
       const mobile = g.devices?.find((d) => d.device === 'MOBILE'), desk = g.devices?.find((d) => d.device === 'DESKTOP');
-      if (mobile && desk && mobile.clicks > desk.clicks * 1.5) push('Most searchers are on a phone', `${fmt(mobile.clicks)} phone clicks against ${fmt(desk.clicks)} on computers. Keep the phone number and the Book a call button in the first screen of every page.`);
+      if (mobile && desk && mobile.clicks > desk.clicks * 1.5 && au && au.pages.some((p) => !p.phoneCta)) push('Most searchers are on a phone', `${fmt(mobile.clicks)} phone clicks against ${fmt(desk.clicks)} on computers. Keep the phone number and the Book a call button in the first screen of every page.`);
     }
     if (a?.configured && !a.error) {
       // Taps recorded but not counted means the GA4 setting is missing; no taps at all means nobody has tapped yet

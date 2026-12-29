@@ -35,6 +35,9 @@ The dashboard at /admin checks all of this live, so a missed step shows up there
   project goes up, add its photos to the matching room pages too.
 
 ## Writing rules
+- gallery.html and the rooms pages are tagged `CollectionPage`; add each new project to the gallery's ItemList schema too.
+- Phones show a "Book a Call" link (`.nav-book`) in the header of every page except contact and thank-you.
+- Never add Review schema about Sabra & Co. itself: Google does not show stars for self-serving reviews.
 - No em or en dashes in site copy (phone numbers and the like are fine).
 - Every page carries the Google Analytics tag (G-05ZTH074FN) just before `</head>`. Copy the tag from an
   existing page: it also sends `phone_tap` and `email_tap` events that the weekly report counts.

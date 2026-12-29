@@ -118,6 +118,8 @@
     // project and by-room pages are photo galleries, so the long-form text checks do not apply to them
     var isProject=/^\/(project|rooms)-/.test(path);
     var P=function(v){ return isProject?'na':v; };
+    // the main gallery is a photo page too: its FAQ still counts, but not word count or number of facts
+    var G=function(v){ return isProject||path==='/gallery.html'?'na':v; };
     var org=ld.filter(function(o){ return hasType(o,ORG_TYPES); });
     var sameAs=[]; org.forEach(function(o){ sameAs=sameAs.concat(o.sameAs||[]); });
     var faq=ld.filter(function(o){ return hasType(o,['FAQPage']); });
@@ -188,8 +190,8 @@
         ['3+ question-phrased headings',P(b(qHeads>=3))],['Short summary near top',b(summary)],['Lists or tables',P(b(lists))],
         ['Breadcrumb schema',b(crumbOk)],['Structured data type tag',b(ld.some(function(o){ return !hasType(o,['BreadcrumbList'].concat(ORG_TYPES)); }))]],
       geoChecks:[['Organization schema',b(org.length)],['Google Business Profile linked',b(sameAs.some(function(s){ return GBP_RE.test(s); }))],
-        ['8+ specific facts',P(b(facts>=8))],['Cites an authority',isPost?b(external>=1):'na'],['Names Sabra & Co 3+ times',b(brand>=3)],
-        ['Shows last-updated date',b(dated)],['Listed in llms.txt',inLlms],['600+ words',P(b(words>=600))],
+        ['8+ specific facts',G(b(facts>=8))],['Cites an authority',isPost?b(external>=1):'na'],['Names Sabra & Co 3+ times',b(brand>=3)],
+        ['Shows last-updated date',b(dated)],['Listed in llms.txt',inLlms],['600+ words',G(b(words>=600))],
         ['Phone number on page',b(phone)],['AI crawlers allowed',b(!robotsBlocks(site.robots,path,AI_BOTS))]]
     };
     function score(list){ var s=list.filter(function(c){ return c[1]===1||c[1]===0; }); return s.length?Math.round(100*s.filter(function(c){ return c[1]===1; }).length/s.length):100; }
@@ -241,8 +243,7 @@
       var days=Math.floor((now-Math.max.apply(null,dates))/86400000);
       if(days>16) recs.push({pri:'high',title:'Time for a new post',body:'Your last post went up '+days+' days ago. You publish every two weeks, so the next one is due.'});
     }
-    if(PAGES.length&&!PAGES.some(function(p){ return p.hasReviews; }))
-      recs.push({pri:'medium',title:'Add client testimonials with review schema',body:'No page has review or rating structured data yet. Even 3 to 5 real client testimonials marked up with Review schema can earn star ratings in search results.'});
+    // no review-schema suggestion: Google does not show stars for reviews a business marks up on its own site
 
     Object.keys(byLabel).forEach(function(label){
       var pages=byLabel[label], adv=ADVICE[label]||['low','needs attention.'];
